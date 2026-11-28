@@ -68,6 +68,9 @@ Each item below needs at most one new C++ kernel built from primitives Helmer al
 
 ### The Segre-class kernel and its consequences
 
+Items 1 and 3, CSM classes of hypersurfaces by Aluffi's formula, and the Milnor class are in
+PR #22.
+
 1. **`segre`, `segreDimX`, `projectiveDegrees` (SegreClasses).** s(X, Y) for X ⊂ Y ⊂ ℙ^n, by the
    Harris–Helmer projective-degree method. Each projective degree is the length of a
    zero-dimensional saturation, which is the existing mod-p `saturate` and `length`.
@@ -77,9 +80,13 @@ Each item below needs at most one new C++ kernel built from primitives Helmer al
    the Milnor class c_F − c_SM. For hypersurfaces the Milnor class is expressible through
    Milnor-fibre Euler characteristics on strata (Parusiński–Pragacz), which gives a test against
    the Lê-number code.
-4. **`intersectionProduct` (SegreClasses).** The Fulton–MacPherson product X · Y in ℙ^n, including
-   excess intersection. Macaulay2 uses the diagonal in ℙ^n × ℙ^n; the join construction
-   (Fulton, Example 8.4.5) needs only Segre classes in ℙ^{2n+1} and so needs no product ambients.
+4. **Excess intersection, by connected component.** In a single ℙⁿ the pushforward of the
+   Fulton–MacPherson product X · Y is just deg X · deg Y [ℙ^(dim X + dim Y − n)] (Bézout),
+   so a port of `intersectionProduct` there computes nothing new. What is new is the
+   contribution of each connected component Z of X ∩ Y, {(1 + H)^(n+1) ∩ s(Z, J(X, Y))} in
+   the expected dimension, with J(X, Y) ⊂ ℙ^(2n+1) the join (Fulton, Example 8.4.5): the
+   classical excess computations (e.g. the Veronese surface's contribution to conics tangent
+   to five conics). `intersectionProduct` proper is worth porting once product ambients exist.
 5. **`dualVariety`, `conormalVariety`, `discriminant` (Resultants).** Helmer already computes
    the conormal variety and the polar degrees. The degree of the dual is the top polar degree, and
    the equation is an exact elimination.
@@ -103,7 +110,12 @@ Each item below needs at most one new C++ kernel built from primitives Helmer al
      place of Q_u.
    - Macaulay2 covers only special cases (toric varieties in `ToricInvariants`).
 
-### Not within reach
+### Not within reach, or not worth it
+
+- Aluffi's formula for c_SM of an arbitrary embedded scheme (Forum Math. Sigma 2019) needs a
+  Segre class in ℙⁿ × ℙⁿ of a scheme cut out by forms of bidegree (d, 1). Its
+  projective degrees count up to about C(2n, n) dⁿ points, so it loses to inclusion–exclusion
+  for few generators and to the stratification for many.
 
 - Product and toric ambients (`CharacteristicClasses` supports them). They need multigraded
   slicing. This is worth doing after 2.0.

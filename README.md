@@ -415,10 +415,11 @@ Aluffi CSM classes agree with the stratification route on every hypersurface tes
 
 ## Polar degrees, dual varieties, ED and ML degrees
 
-These are counts of critical points on the regular locus, computed like the global polar
-degrees: lengths of zero-dimensional schemes modulo random primes, with the singular locus
-removed by saturating with h = det(JR · R2) (JR random combinations of Jacobian rows), never
-by computing it.
+These are counts of critical points on the regular locus: lengths of zero-dimensional schemes
+modulo random primes, with the singular locus removed by saturating with h = det(JR · R2)
+(JR random combinations of Jacobian rows), never by computing it. ED and ML degrees use
+Lagrange multipliers (grad = Σ λ_k JR_k, in n + codim variables), which keeps the equations at
+the degrees of the input.
 
 * `projective_polar_degrees(X)`: δ_i, the degree of the i-dimensional polar variety of the
   projective variety V(X), i = 0..dim X. These are the global polar degrees of a general
@@ -435,7 +436,9 @@ by computing it.
   (Eckart–Young).
 * `ml_degree(X)`: the critical points of Σ u_i log x_i on V(X) ∩ {Σ x_i = 1}, off the
   coordinate hyperplanes, for general u (Catanese–Hoşten–Khetan–Sturmfels). The independence
-  model has ML degree 1, and 3×3 matrices of rank ≤ 2 have 10 (0.8 s).
+  model has ML degree 1, 3×3 matrices of rank ≤ 2 have 10, and 4×4 matrices of rank ≤ 3 have
+191 (15 s for two agreeing runs; the same Lagrange system with one saturation takes 46 s in
+Macaulay2 1.22).
 
 Checks: a general plane curve of degree d has class d(d − 1), ED degree d² and, by Huh's
 theorem (ML degree = signed χ of the very affine curve, here 3d − d² − 4d), ML degree d² + d.

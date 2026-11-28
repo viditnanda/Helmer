@@ -1,9 +1,11 @@
 // Euclidean distance and maximum likelihood degrees, as counts of critical points.
 //
-// Both count the critical points on V(Z)_reg of a function with a polynomial gradient row
-// G: the points where rank [G ; JR] <= c (JR = c random combinations of the Jacobian rows,
-// c = codim), away from V(h) (h vanishing on Sing and where the combinations degenerate)
-// and away from the locus where the function is undefined. Monte Carlo like the global
+// Both count the critical points on V(Z)_reg of a function, by Lagrange multipliers: the
+// points (x, lambda) with grad = sum_k lambda_k JR_k (JR = c random combinations of the
+// Jacobian rows, c = codim), in n + c variables, away from V(h) (h vanishing on Sing and
+// where the combinations degenerate). The equations keep the degrees of the input; the
+// maximal minors of [grad ; JR] do not, and run out of memory already for ML degrees of
+// 4 x 4 determinants. Monte Carlo like the global
 // polar degrees: lengths modulo random primes for random data u, until `trials` agree.
 #pragma once
 

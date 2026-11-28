@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+* Segre classes in ℙᴺ: `segre_class(X, Y)` and `projective_degrees(X, Y)` (Macaulay2
+  `SegreClasses`), from projective degrees by Fulton's blow-up formula (Aluffi,
+  Harris–Helmer), each a zero-dimensional length modulo random primes. Consequences:
+  `chern_fulton_class`, `milnor_class`, and CSM classes without a stratification —
+  `hypersurface_csm_class` (Aluffi's formula) and `csm_class_inclusion_exclusion`; `csm_class`
+  gains `method=` and uses Aluffi's formula for projective hypersurfaces (0.01 s against 27 s
+  for the 3×3 determinantal cubic in ℙ⁸, same answer). Checked against closed forms,
+  Macaulay2's documented example, `multiplicity`, Milnor numbers and the stratification route.
 * Minimal Whitney stratifications: `min_coarsen` and `whitney_stratify(..., minimal=True)`
   (Macaulay2 `minCoarsenWS`), by Teissier's polar criterion. On every affine benchmark the
   polar route's stratification (random extra strata) and the conormal route's coarsen to the

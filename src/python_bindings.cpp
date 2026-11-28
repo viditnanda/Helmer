@@ -5,6 +5,7 @@
 #include "helmer/certify.hpp"
 #include "helmer/multiplicity.hpp"
 #include "helmer/characteristic.hpp"
+#include "helmer/segre.hpp"
 #include "helmer/whitney.hpp"
 
 namespace py = pybind11;
@@ -283,6 +284,40 @@ PYBIND11_MODULE(_helmer, m) {
   }, py::arg("f"), py::arg("X"), py::arg("trials") = 2,
      "Teissier's mu*: Milnor numbers of f on general i-planes through a general point of V(X), "
      "i = 0..n+1; -1 where not isolated.");
+  auto ambient_or = [](const Ideal& X, py::object Y) {
+    return Y.is_none() ? Ideal(X.ring()) : Y.cast<Ideal>();
+  };
+  m.def("projective_degrees", [ambient_or](const Ideal& X, py::object Y, int trials) {
+    return projective_degrees(X, ambient_or(X, Y), local_options(trials));
+  }, py::arg("X"), py::arg("Y") = py::none(), py::arg("trials") = 2,
+     "Projective degrees [g_0, ..., g_m] (m = dim Y) of the rational map Y --> P^r given by the "
+     "degree-d part of the homogeneous ideal X (d = largest generator degree; the generators "
+     "themselves when they share a degree): g_i = #(Y ∩ i general hyperplanes ∩ m - i general "
+     "elements of X_d) off V(X). g_m = deg Y off V(X); g_0 = deg(map) deg(image) when the map is "
+     "generically finite. Y defaults to P^N. Macaulay2's Cremona lists these in reverse. Monte "
+     "Carlo, like multiplicity.");
+  m.def("segre_class", [ambient_or](const Ideal& X, py::object Y, int trials) {
+    return segre_class(X, ambient_or(X, Y), local_options(trials));
+  }, py::arg("X"), py::arg("Y") = py::none(), py::arg("trials") = 2,
+     "Segre class s(X ∩ Y, Y) of homogeneous ideals, pushed forward to A_*(P^N), as degrees "
+     "[s_0, ..., s_N] of its dimension-k parts (Y defaults to P^N). From projective_degrees by "
+     "Fulton's blow-up formula (Aluffi, Harris–Helmer). Top-dimensional components of Y lying in "
+     "X count; lower-dimensional ones do not. Macaulay2: SegreClasses' segre.");
+  m.def("chern_fulton_class", [](const Ideal& X, int trials) {
+    return chern_fulton_class(X, local_options(trials));
+  }, py::arg("X"), py::arg("trials") = 2,
+     "Chern–Fulton class c(T P^N) ∩ s(X, P^N) of the projective scheme V(X), as degrees "
+     "[c_0, ..., c_N] by dimension. Equals the CSM class when V(X) is smooth.");
+  m.def("hypersurface_csm_class", [](const Poly& f, int trials) {
+    return hypersurface_csm_class(f, local_options(trials));
+  }, py::arg("f"), py::arg("trials") = 2,
+     "CSM class of the projective hypersurface V(f) (support), degrees by dimension, by Aluffi's "
+     "formula from the Segre class of the singular subscheme. No stratification is computed.");
+  m.def("csm_class_inclusion_exclusion", [](const Ideal& X, int trials) {
+    return csm_class_inclusion_exclusion(X, local_options(trials));
+  }, py::arg("X"), py::arg("trials") = 2,
+     "CSM class of the support of the projective V(X) by inclusion-exclusion over the r given "
+     "generators (2^r - 1 hypersurfaces, each by hypersurface_csm_class).");
   m.def("euler_obstruction", [](const Ideal& X, const Ideal& Z, int trials) {
     return euler_obstruction(X, Z, local_options(trials));
   }, py::arg("X"), py::arg("Z"), py::arg("trials") = 2,

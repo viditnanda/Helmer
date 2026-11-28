@@ -154,6 +154,22 @@ vanishing_cycles(f, ring) -> ConstructibleFunction   # phi_f(1) = psi_f(1) - 1_{
 `f` is a polynomial (or string) on affine space, vanishing on V(X); `X` is prime. Monte Carlo like the local
 invariants. See the README for the method.
 
+## Segre classes, Chern–Fulton and Milnor classes
+
+```python
+segre_class(X, Y=None) -> [int, ...]          # s(X ∩ Y, Y) in A_*(P^N): degrees by dimension 0..N
+projective_degrees(X, Y=None) -> [int, ...]   # g_0..g_m (m = dim Y); g_m = deg Y off V(X)
+chern_fulton_class(X) -> [int, ...]           # c(T P^N) ∩ s(X, P^N)
+milnor_class(X, method="auto") -> [int, ...]  # (-1)^dim X (c_F - c_SM)
+hypersurface_csm_class(f) -> [int, ...]       # Aluffi's formula, no stratification
+csm_class_inclusion_exclusion(X) -> [int, ...]
+```
+
+All ideals are homogeneous in one ring (ℙᴺ, N + 1 variables); Y = None means ℙᴺ. Monte Carlo like
+the local invariants (`trials=2`). `csm_class(I, projective, trials, method)` takes
+`method="auto" | "segre" | "strata"`; "auto" uses Aluffi's formula for a projective
+hypersurface. See the README for the method.
+
 ## Maps
 
 ```python

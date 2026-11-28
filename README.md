@@ -95,7 +95,10 @@ The functions are documented in [docs/API.md](docs/API.md).
 | `containedInSingularLocus(X, Y)` (`SegreClasses`) | `in_singular_locus(X, Y)` | |
 | `eulerObsMatrix(V)` | `euler_obstruction_matrix(S)`, `euler_obstruction(X, Z)` | |
 | `multCC(V)` | `cc_multiplicities(S)` | Same sign convention. |
-| `CSM(I)`, `Euler(I)` (`CharacteristicClasses`) | `csm_class(I)`, `euler_characteristic(I)` | Also affine, and per stratum: `chern_classes(S)`. |
+| `CSM(I)`, `Euler(I)` (`CharacteristicClasses`) | `csm_class(I)`, `euler_characteristic(I)` | Also affine, and per stratum: `chern_classes(S)`. Projective hypersurfaces by Aluffi's formula. |
+| `segre(X, Y)`, `projectiveDegrees(X, Y)` (`SegreClasses`) | `segre_class(X, Y)`, `projective_degrees(X, Y)` | In ℙᴺ; see below. |
+| `Chern(I)` (`CharacteristicClasses`) | `chern_fulton_class(X)` | Chern–Fulton class. |
+| | `milnor_class(X)` | c_F − c_SM, up to sign. |
 | | `chern_classes(S)` | χ, CSM class, Chern–Mather class and CC multiplicity of every stratum. |
 | | `le_numbers(f, X)`, `milnor_fibre_euler_characteristic(f, X)`, `sectional_milnor_numbers(f, X)` | Lê numbers, Milnor fibres, μ*; see below. |
 | | `nearby_cycles(f, R)`, `vanishing_cycles(f, R)` | ψ_f(1), φ_f(1) as constructible functions. |
@@ -107,7 +110,7 @@ The functions are documented in [docs/API.md](docs/API.md).
 | `decompose(I)` | `minimal_primes(I)` | New implementation; see below. |
 | `eliminate`, `saturate`, `intersect`, `gb`, `dim`, `codim`, `independentSets` | same names / `Ideal` methods | |
 
-Not yet ported: `mapStratifyPol`, and Segre classes (for Chern–Fulton and Milnor classes).
+Not yet ported: `mapStratifyPol`; Segre classes in products of projective spaces.
 `AssocPrimes=>true` (the original [HN] route
 via associated primes) is deliberately not ported: [HM] shows it is slower, and minimality
 is better obtained by minimisation.
@@ -364,6 +367,47 @@ Checks that do not share code with these formulas:
 * CC(φ_xyz), computed from Euler obstructions and global polar degrees, has multiplicity 1 on
   each axis and 2 at the origin: the Lê cycles, as Massey's theory says.
 
+## Segre classes, Chern–Fulton and Milnor classes
+
+`segre_class(X, Y)` is the Segre class s(X ∩ Y, Y) of homogeneous ideals in ℙᴺ (Y defaults
+to ℙᴺ), pushed forward to A_*(ℙᴺ) and returned as the degrees [s_0, …, s_N] of its
+dimension-k parts, the convention of `csm_class`. With m = dim Y and d the largest degree of
+X's generators, the degree-d part of X defines a rational map Y ⇢ ℙʳ with base scheme X ∩ Y.
+Its projective degrees (`projective_degrees`)
+
+  g_i = #( Y ∩ (i general hyperplanes) ∩ (m − i general elements of X_d) ) off V(X)
+
+are lengths of zero-dimensional schemes in a general affine chart, saturated by one general
+element of X; each is computed modulo random primes like the local invariants. On the blow-up
+of Y along X, with h the hyperplane class, E the exceptional divisor and ℓ = dh − E,
+g_i = ∫ h^i ℓ^(m−i), and Fulton's formula s(X, Y) = Σ_{j≥1} (−1)^(j−1) π_*(E^j) gives
+
+  deg s_k = (−1)^(j−1) Σ_{t=0}^{j} C(j, t) d^(j−t) (−1)^t g_(m−t),   j = m − k,
+
+as in Aluffi and Harris–Helmer. Top-dimensional components of Y lying in X add their degree to
+s_m (Fulton, Lemma 4.2). The top-dimensional part of s(X, Y) is Σ e_(X_i)(Y) deg X_i, which the
+tests compare with `multiplicity`.
+
+Consequences:
+
+* `chern_fulton_class(X)` = c(Tℙᴺ) ∩ s(X, ℙᴺ). For smooth X it equals the CSM class: for
+  ℙ² × ℙ² ⊂ ℙ⁸ both give [9, 18, 24, 18, 6, 0, …], in 0.02 s by Segre classes and 21 s from a
+  stratification.
+* `hypersurface_csm_class(f)` is Aluffi's formula c_SM(X) = c(Tℙᴺ) ∩ (s(X, ℙᴺ) + c(L)⁻¹ ∩
+  (s(Y, ℙᴺ)^∨ ⊗ L)), L = O(deg f), Y the singular subscheme V(∂f). It needs one Segre class
+  and no stratification; `csm_class(I, projective=True)` uses it for hypersurfaces. On the 3×3
+  determinantal cubic in ℙ⁸ it takes 0.01 s against 27 s, with the same answer.
+  `csm_class(..., method="segre")` extends this to any projective V(I) by inclusion–exclusion
+  over the generators (2^r − 1 hypersurfaces); `method="strata"` forces the stratification.
+* `milnor_class(X)` = (−1)^(dim X) (c_F(X) − c_SM(X)) (the sign of Brasselet–Lehmann–Seade–Suwa),
+  supported on the singular locus. For a hypersurface with isolated singularities it is
+  Σ_p μ_p [p]; the tests check nodes, cusps, three lines and y³z = x⁴ (μ = 6).
+
+Closed forms checked: points, divisors (dH/(1 + dH)), complete intersections, smooth curves
+([X] − c_1(N)), and Macaulay2's documented example (three concurrent coordinate lines in ℙ³:
+s = −10[pt] + 3[line], the same as the twisted cubic, of which it is a flat limit). The
+Aluffi CSM classes agree with the stratification route on every hypersurface tested.
+
 ## Certified membership and elimination
 
 `certify_membership(I, h, block)` returns cofactors with h = Σ c_j g_j over the
@@ -540,5 +584,11 @@ distributed binary of Helmer is GPL regardless.
 * D. B. Massey. *Lê Cycles and Hypersurface Singularities.* LNM 1615 (1995).
 * J. Briançon, P. Maisonobe, M. Merle. *Localisation de systèmes différentiels, stratifications de Whitney et condition de Thom.* Invent. Math. 117 (1994).
 * J. Schürmann. *Chern classes and transversality for singular spaces.* In *Singularities in Geometry, Topology, Foliations and Dynamics* (2017).
+* W. Fulton. *Intersection Theory.* 2nd ed., Springer (1998).
+* P. Aluffi. *Chern classes for singular hypersurfaces.* Trans. Amer. Math. Soc. 351 (1999).
+* P. Aluffi. *Computing characteristic classes of projective schemes.* J. Symbolic Comput. 35 (2003).
+* C. Harris. *Computing Segre classes in arbitrary projective varieties.* J. Symbolic Comput. 82 (2017).
+* C. Harris, M. Helmer. *Segre class computation and practical applications.* Math. Comp. 89 (2020); arXiv:1806.07408.
+* J.-P. Brasselet, D. Lehmann, J. Seade, T. Suwa. *Milnor classes of local complete intersections.* Trans. Amer. Math. Soc. 354 (2002).
 * msolve: J. Berthomieu, C. Eder, M. Safey El Din. *msolve: a library for solving polynomial systems.* ISSAC 2021.
 * FLINT: The FLINT team. *FLINT: Fast Library for Number Theory.*

@@ -107,3 +107,21 @@ def test_inhomogeneous_input_rejected():
     R = Ring(P2)
     with pytest.raises(ValueError):
         helmer.segre_class(ideal(R, "x-1"))
+
+
+@pytest.mark.parametrize("ring,f", [
+    ("x,y", "y^2-x^3"), ("x,y", "x*y-1"), ("x", "x^3-x"), ("x,y,z", "x*y*z"),
+    ("x,y,z", "y^2-x^2*z"), ("x,y,z", "x^3+y^3+z^3+x*y*z+1"),
+    ("x,y,z", "x^2*y^2+y^2*z^2+z^2*x^2-2*x*y*z"),
+])
+def test_affine_aluffi_csm_matches_stratification(ring, f):
+    R = Ring(ring)
+    a = helmer.affine_hypersurface_csm_class(Poly(R, f))
+    assert a == helmer.csm_class(ideal(R, f), method="strata")
+    assert a == helmer.csm_class(ideal(R, f))  # auto picks Aluffi
+
+
+def test_affine_inclusion_exclusion():
+    R = Ring("x,y,z")
+    X = ideal(R, "x*y", "z")
+    assert helmer.csm_class(X, method="segre") == helmer.csm_class(X, method="strata") == [1, 2, 0, 0]

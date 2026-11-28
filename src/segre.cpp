@@ -156,15 +156,64 @@ std::vector<long> hypersurface_csm_class(const Poly& f, const LocalOptions& o) {
   return to_dims(mul(total, power_of_line(N, 1, N + 1)));
 }
 
-std::vector<long> csm_class_inclusion_exclusion(const Ideal& X, const LocalOptions& o) {
+namespace {
+// h^deg(f) f(x / h) in R[h] (h last), and the top-degree form of f in R.
+std::pair<Poly, Poly> homogenise(const Poly& f) {
+  const auto& R = f.ring();
+  const int n = R->nvars();
+  auto names = R->names();
+  std::string h = "h";
+  while (R->index_of(h) >= 0) h += "_";
+  names.push_back(h);
+  auto S = Ring::make(names);
+  const long d = f.total_degree();
+  std::vector<std::vector<long>> eF, eT;
+  std::vector<fmpq*> cF, cT;
+  std::vector<fmpq_t> store(f.nterms());
+  for (long i = 0; i < f.nterms(); ++i) {
+    fmpq_init(store[i]);
+    fmpq_mpoly_get_term_coeff_fmpq(store[i], f.raw(), i, R->ctx());
+    auto e = f.term_exp(i);
+    long deg = 0;
+    for (long a : e) deg += a;
+    if (deg == d) eT.push_back(e), cT.push_back(store[i]);
+    e.push_back(d - deg);
+    eF.push_back(std::move(e)), cF.push_back(store[i]);
+  }
+  Poly F = Poly::from_terms(S, eF, cF), T = Poly::from_terms(R, eT, cT);
+  for (auto& c : store) fmpq_clear(c);
+  (void)n;
+  return {F, T};
+}
+}  // namespace
+
+std::vector<long> affine_hypersurface_csm_class(const Poly& f, const LocalOptions& o) {
+  const int n = f.ring()->nvars();
+  if (f.is_constant()) throw std::invalid_argument("helmer: affine_hypersurface_csm_class: constant f");
+  auto [F, T] = homogenise(f);
+  auto c = hypersurface_csm_class(F, o);  // degrees by dimension 0..n in P^n
+  if (n >= 2) {
+    auto inf = hypersurface_csm_class(T, o);  // in P^(n-1) = hyperplane at infinity
+    for (int k = 0; k < n; ++k) c[k] -= inf[k];
+  } else {  // n = 1: V(f) is deg f points of A^1, the closure meets no infinity
+  }
+  return c;
+}
+
+std::vector<long> csm_class_inclusion_exclusion(const Ideal& X, bool projective,
+                                                const LocalOptions& o) {
   const auto& R = X.ring();
-  const int N = R->nvars() - 1;
+  const int N = R->nvars() - (projective ? 1 : 0);
   std::vector<Poly> F;
   for (auto& g : X.gens())
     if (!g.is_zero()) F.push_back(g);
   std::vector<long> c(N + 1, 0);
-  if (F.empty()) {  // P^N
-    for (int k = 0; k <= N; ++k) c[k] = to_dims(power_of_line(N, 1, N + 1))[k];
+  if (F.empty()) {  // P^N, or A^N = P^N minus a hyperplane
+    c = to_dims(power_of_line(N, 1, N + 1));
+    if (!projective) {
+      auto H = to_dims(power_of_line(N - 1, 1, N));
+      for (int k = 0; k < N; ++k) c[k] -= H[k];
+    }
     return c;
   }
   for (auto& g : F)
@@ -176,7 +225,8 @@ std::vector<long> csm_class_inclusion_exclusion(const Ideal& X, const LocalOptio
     int size = 0;
     for (unsigned i = 0; i < r; ++i)
       if (S >> i & 1) prod = prod * F[i], ++size;
-    auto term = hypersurface_csm_class(radical_part(prod), o);
+    const Poly g = radical_part(prod);
+    auto term = projective ? hypersurface_csm_class(g, o) : affine_hypersurface_csm_class(g, o);
     for (int k = 0; k <= N; ++k) c[k] += (size % 2 ? 1 : -1) * term[k];
   }
   return c;

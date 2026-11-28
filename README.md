@@ -95,7 +95,7 @@ The functions are documented in [docs/API.md](docs/API.md).
 | `containedInSingularLocus(X, Y)` (`SegreClasses`) | `in_singular_locus(X, Y)` | |
 | `eulerObsMatrix(V)` | `euler_obstruction_matrix(S)`, `euler_obstruction(X, Z)` | |
 | `multCC(V)` | `cc_multiplicities(S)` | Same sign convention. |
-| `CSM(I)`, `Euler(I)` (`CharacteristicClasses`) | `csm_class(I)`, `euler_characteristic(I)` | Also affine, and per stratum: `chern_classes(S)`. Projective hypersurfaces by Aluffi's formula. |
+| `CSM(I)`, `Euler(I)` (`CharacteristicClasses`) | `csm_class(I)`, `euler_characteristic(I)` | Also affine, and per stratum: `chern_classes(S)`. Hypersurfaces by Aluffi's formula. |
 | `segre(X, Y)`, `projectiveDegrees(X, Y)` (`SegreClasses`) | `segre_class(X, Y)`, `projective_degrees(X, Y)` | In ℙᴺ; see below. |
 | `Chern(I)` (`CharacteristicClasses`) | `chern_fulton_class(X)` | Chern–Fulton class. |
 | | `milnor_class(X)` | c_F − c_SM, up to sign. |
@@ -395,10 +395,13 @@ Consequences:
   stratification.
 * `hypersurface_csm_class(f)` is Aluffi's formula c_SM(X) = c(Tℙᴺ) ∩ (s(X, ℙᴺ) + c(L)⁻¹ ∩
   (s(Y, ℙᴺ)^∨ ⊗ L)), L = O(deg f), Y the singular subscheme V(∂f). It needs one Segre class
-  and no stratification; `csm_class(I, projective=True)` uses it for hypersurfaces. On the 3×3
-  determinantal cubic in ℙ⁸ it takes 0.01 s against 27 s, with the same answer.
-  `csm_class(..., method="segre")` extends this to any projective V(I) by inclusion–exclusion
-  over the generators (2^r − 1 hypersurfaces); `method="strata"` forces the stratification.
+  and no stratification. For an affine hypersurface, `affine_hypersurface_csm_class(f)` applies
+  it to the closure and subtracts the part at infinity, V(top-degree form) ⊂ ℙ^(n−1).
+  `csm_class` uses these for every hypersurface, affine or projective: the 3×3 determinantal
+  cubic in ℙ⁸ takes 0.01 s against 27 s from a stratification, and the Briançon–Speder
+  hypersurface in 𝔸⁴ 0.7 s against 125 s, with the same answers. `csm_class(...,
+  method="segre")` extends this to any V(I) by inclusion–exclusion over the generators
+  (2^r − 1 hypersurfaces); `method="strata"` forces the stratification.
 * `milnor_class(X)` = (−1)^(dim X) (c_F(X) − c_SM(X)) (the sign of Brasselet–Lehmann–Seade–Suwa),
   supported on the singular locus. For a hypersurface with isolated singularities it is
   Σ_p μ_p [p]; the tests check nodes, cusps, three lines and y³z = x⁴ (μ = 6).

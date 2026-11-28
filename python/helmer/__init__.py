@@ -14,7 +14,8 @@ from ._helmer import (Ring, Poly, Ideal, minimal_primes, eliminate, saturate,
                       le_numbers, milnor_fibre_euler_characteristic,
                       sectional_milnor_numbers,
                       projective_degrees, segre_class, chern_fulton_class,
-                      hypersurface_csm_class, csm_class_inclusion_exclusion)
+                      hypersurface_csm_class, affine_hypersurface_csm_class,
+                      csm_class_inclusion_exclusion)
 
 __all__ = ["Ring", "Poly", "Ideal", "minimal_primes", "eliminate", "saturate",
            "intersect", "conormal", "whitney_stratify", "whitney_filtration", "map_stratify",
@@ -27,7 +28,8 @@ __all__ = ["Ring", "Poly", "Ideal", "minimal_primes", "eliminate", "saturate",
            "euler_characteristic", "csm_class",
            "le_numbers", "milnor_fibre_euler_characteristic", "sectional_milnor_numbers",
            "projective_degrees", "segre_class", "chern_fulton_class", "milnor_class",
-           "hypersurface_csm_class", "csm_class_inclusion_exclusion"]
+           "hypersurface_csm_class", "affine_hypersurface_csm_class",
+           "csm_class_inclusion_exclusion"]
 __version__ = "1.0.0"
 
 
@@ -35,26 +37,24 @@ def _strata(ideal, projective):
     return whitney_stratify(ideal, projective=projective)
 
 
-def euler_characteristic(ideal, projective=False, trials=2):
-    """chi of V(ideal) (affine or projective), from a Whitney stratification."""
-    D = chern_classes(_strata(ideal, projective), projective=projective, trials=trials)
-    return sum(sum(v) for v in D["euler"].values())
+def euler_characteristic(ideal, projective=False, trials=2, method="auto"):
+    """chi of V(ideal) (affine or projective): the degree of the dimension-0 part of its CSM
+    class; `method` as in csm_class (Aluffi's formula for hypersurfaces by default)."""
+    return csm_class(ideal, projective=projective, trials=trials, method=method)[0]
 
 
 def csm_class(ideal, projective=False, trials=2, method="auto"):
     """The Chern-Schwartz-MacPherson class of V(ideal) in A_*(P^N) as [a_0, ..., a_N]
     (a_k = degree of the dimension-k part); an affine variety is taken in A^N ⊂ P^N.
 
-    method: "strata" (from a Whitney stratification; any input), "segre" (projective only:
-    Aluffi's formula for a hypersurface, inclusion-exclusion over the generators otherwise),
-    or "auto" ("segre" for a projective hypersurface, else "strata")."""
+    method: "strata" (from a Whitney stratification), "segre" (Aluffi's formula for a
+    hypersurface, inclusion-exclusion over the generators otherwise), or "auto" ("segre"
+    for a hypersurface, else "strata")."""
     if method == "auto":
         hypersurface = sum(1 for g in ideal.gens if g.strip() != "0") == 1
-        method = "segre" if projective and hypersurface else "strata"
+        method = "segre" if hypersurface else "strata"
     if method == "segre":
-        if not projective:
-            raise ValueError("csm_class: method='segre' needs projective input")
-        return csm_class_inclusion_exclusion(ideal, trials=trials)
+        return csm_class_inclusion_exclusion(ideal, projective=projective, trials=trials)
     if method != "strata":
         raise ValueError(f"csm_class: unknown method {method!r}")
     D = chern_classes(_strata(ideal, projective), projective=projective, trials=trials)

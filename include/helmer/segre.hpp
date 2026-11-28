@@ -48,9 +48,15 @@ std::vector<long> chern_fulton_class(const Ideal& X, const LocalOptions& o = {})
 // codimension-i parts, a^∨ = sum (-1)^i a^i and a ⊗ L = sum c(L)^{-i} ∩ a^i.
 std::vector<long> hypersurface_csm_class(const Poly& f, const LocalOptions& o = {});
 
-// c_SM of the support of V(X) by inclusion–exclusion over the given generators f_1..f_r
-// (homogeneous): 1_{∩ V(f_i)} = sum_{S ≠ ∅} (-1)^(|S|+1) 1_{V(prod_{i in S} f_i)}, each term
-// by hypersurface_csm_class (on the squarefree part). 2^r - 1 hypersurfaces.
-std::vector<long> csm_class_inclusion_exclusion(const Ideal& X, const LocalOptions& o = {});
+// The same for an affine hypersurface V(f) ⊂ A^n, as the class of its indicator in
+// A_*(P^n) (A^n ⊂ P^n the chart x_0 ≠ 0, as csm_class): c_SM(closure) minus c_SM of the
+// part at infinity V(top-degree form of f) ⊂ P^(n-1).
+std::vector<long> affine_hypersurface_csm_class(const Poly& f, const LocalOptions& o = {});
+
+// c_SM of the support of V(X) by inclusion–exclusion over the given generators f_1..f_r:
+// 1_{∩ V(f_i)} = sum_{S ≠ ∅} (-1)^(|S|+1) 1_{V(prod_{i in S} f_i)}, each term by
+// (affine_)hypersurface_csm_class on the squarefree part. 2^r - 1 hypersurfaces.
+std::vector<long> csm_class_inclusion_exclusion(const Ideal& X, bool projective = true,
+                                                const LocalOptions& o = {});
 
 }  // namespace helmer

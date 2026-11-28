@@ -283,6 +283,115 @@ std::vector<long> polar_run(const Ideal& X, const Ideal& Z, ulong p, const std::
   return seq;
 }
 
+// A general point x of V(X) on V(f) (f the single generator of F), or nothing if f does
+// not vanish there; and the directional derivatives of f along the columns a_0..a_{N-1}
+// of a random matrix (partials in generic linear coordinates z centred at x).
+struct FPoint {
+  std::vector<ulong> x;
+  std::vector<std::vector<ulong>> a;  // a[i] = direction of z_i
+  std::vector<MPoly> D;              // D[i] = derivative of f along a[i]
+};
+
+std::optional<FPoint> f_point(const CtxPtr& C, const MPoly& f, const Ideal& X) {
+  const int N = C->n;
+  ModGB GX = modp::groebner(C, reduce_all(X, C));
+  auto x = general_point(C, GX, modp::dim(GX, N));
+  if (!x) throw modp::NoPoint();
+  if (f.eval(*x) != 0) return std::nullopt;
+  FPoint P{*x, {}, {}};
+  for (int i = 0; i < N; ++i) {
+    P.a.push_back(random_vector(C->p, N));
+    MPoly d(C);
+    for (int j = 0; j < N; ++j) d = d + f.derivative(j).scale(P.a[i][j]);
+    P.D.push_back(std::move(d));
+  }
+  return P;
+}
+
+// lambda^0, ..., lambda^s at a general point of V(X) (Massey), s the dimension of the
+// critical locus; lambda^k = i_p(Gamma^{k+1} ∩ H_k, V(d_k f)) - e_p(Gamma^k), with
+// Gamma^k = closure of V(d_k f, ..., d_n f) minus Sigma f and H_k = V(z_0, ..., z_{k-1}).
+std::vector<long> le_run(const Poly& fq, const Ideal& X, ulong p) {
+  const int N = X.ring()->nvars();
+  auto C = modp::make_ctx(p, N);
+  MPoly f = modp::reduce(fq, C);
+  auto P = f_point(C, f, X);
+  if (!P) throw std::invalid_argument("helmer: le_numbers: f does not vanish on V(X)");
+  std::vector<MPoly> J{f};
+  for (int j = 0; j < N; ++j) J.push_back(f.derivative(j));
+  ModGB GS = modp::groebner(C, J);
+  const int s = GS.unit ? -1 : modp::dim(GS, N);
+  std::vector<long> lambda;
+  for (int k = 0; k <= s; ++k) {
+    // term 1, on H_k with coordinates u_k..u_{N-1} along a_k..a_{N-1}
+    auto Cu = modp::make_ctx(p, N - k);
+    std::vector<MPoly> img;
+    for (int j = 0; j < N; ++j) {
+      MPoly e = MPoly::constant(Cu, P->x[j]);
+      for (int i = k; i < N; ++i) e = e + MPoly::var(Cu, i - k).scale(P->a[i][j]);
+      img.push_back(std::move(e));
+    }
+    std::vector<MPoly> G;
+    for (int i = k + 1; i < N; ++i) G.push_back(P->D[i].compose(Cu, img));
+    MPoly h(Cu);
+    for (int i = 0; i <= k; ++i) h = h + P->D[i].compose(Cu, img).scale(modp::random_elem(p));
+    MPoly l(Cu);
+    for (int i = 0; i < N - k; ++i) l = l + MPoly::var(Cu, i).scale(modp::random_elem(p));
+    long term1 = 0;
+    auto Cl = G.empty() ? std::vector<MPoly>{} : modp::saturate(Cu, G, h * l);
+    bool through = true;
+    for (auto& g : Cl)
+      if (g.constant_term() != 0) through = false;
+    if (through) {
+      auto Z = Cl;
+      Z.push_back(P->D[k].compose(Cu, img));
+      const long tot = modp::length(Cu, Z);
+      if (tot < 0) throw modp::Retry("polar curve section is not zero-dimensional");
+      MPoly l2(Cu);
+      for (int i = 0; i < N - k; ++i) l2 = l2 + MPoly::var(Cu, i).scale(modp::random_elem(p));
+      term1 = tot - modp::length_off(Cu, Z, l2);
+    }
+    // term 2: the multiplicity at p of Gamma^k (empty for k = 0 near p)
+    long term2 = 0;
+    if (k >= 1) {
+      auto Cz = modp::make_ctx(p, N - k + 1);
+      auto im2 = modp::random_affine_map(Cz, P->x, N);
+      std::vector<MPoly> G2;
+      for (int i = k; i < N; ++i) G2.push_back(P->D[i].compose(Cz, im2));
+      MPoly h2(Cz);
+      for (int i = 0; i < k; ++i) h2 = h2 + P->D[i].compose(Cz, im2).scale(modp::random_elem(p));
+      term2 = local_mult(Cz, G2, &h2, k);
+    }
+    lambda.push_back(term1 - term2);
+  }
+  while (!lambda.empty() && lambda.back() == 0) lambda.pop_back();
+  return lambda;
+}
+
+// Milnor numbers of f restricted to general i-planes through a general point of V(X),
+// i = 0..N (Teissier's mu*); -1 where the restriction has a non-isolated singularity.
+std::vector<long> sectional_run(const Poly& fq, const Ideal& X, ulong p) {
+  const int N = X.ring()->nvars();
+  auto C = modp::make_ctx(p, N);
+  MPoly f = modp::reduce(fq, C);
+  auto P = f_point(C, f, X);
+  if (!P) throw std::invalid_argument("helmer: sectional_milnor_numbers: f does not vanish on V(X)");
+  std::vector<long> mu{1};
+  for (int i = 1; i <= N; ++i) {
+    auto Cu = modp::make_ctx(p, i);
+    auto img = modp::random_affine_map(Cu, P->x, N);
+    MPoly g = f.compose(Cu, img);
+    std::vector<MPoly> Jg;
+    for (int j = 0; j < i; ++j) Jg.push_back(g.derivative(j));
+    try {
+      mu.push_back(local_mult(Cu, Jg, nullptr, 0));
+    } catch (const modp::Retry&) {
+      mu.push_back(-1);  // not an isolated critical point
+    }
+  }
+  return mu;
+}
+
 }  // namespace
 
 long multiplicity(const Ideal& X, const Ideal& Y, const LocalOptions& o) {
@@ -400,6 +509,27 @@ Stratification min_coarsen(const Stratification& S, const LocalOptions& o,
   for (auto& [d, L] : S.strata) out.strata[d];  // keep every dimension key
   for (size_t i : kept) out.strata[all[i].dim].push_back(all[i].I);
   return out;
+}
+
+}  // namespace helmer
+
+namespace helmer {
+
+std::vector<long> le_numbers(const Poly& f, const Ideal& X, const LocalOptions& o) {
+  return agree<std::vector<long>>(o, "le_numbers", [&](ulong p) { return le_run(f, X, p); });
+}
+
+long milnor_fibre_euler_characteristic(const Poly& f, const Ideal& X, const LocalOptions& o) {
+  auto lambda = le_numbers(f, X, o);
+  const int n = X.ring()->nvars() - 1;
+  long chi = 1;
+  for (int k = 0; k < static_cast<int>(lambda.size()); ++k) chi += ((n - k) % 2 ? -1 : 1) * lambda[k];
+  return chi;
+}
+
+std::vector<long> sectional_milnor_numbers(const Poly& f, const Ideal& X, const LocalOptions& o) {
+  return agree<std::vector<long>>(o, "sectional_milnor_numbers",
+                                  [&](ulong p) { return sectional_run(f, X, p); });
 }
 
 }  // namespace helmer

@@ -264,6 +264,25 @@ PYBIND11_MODULE(_helmer, m) {
   m.def("whitney_filtration", &whitney_filtration, py::arg("ideal"), py::arg("projective") = false,
         py::arg("defer") = true, py::arg("log") = nullptr,
         "Vanishing ideals of the cumulative closed dimension filtration.");
+  auto poly_in = [](py::object f, const Ideal& X) {
+    if (py::isinstance<Poly>(f)) return f.cast<Poly>();
+    return Poly(X.ring(), py::str(f).cast<std::string>());
+  };
+  m.def("le_numbers", [poly_in](py::object f, const Ideal& X, int trials) {
+    return le_numbers(poly_in(f, X), X, local_options(trials));
+  }, py::arg("f"), py::arg("X"), py::arg("trials") = 2,
+     "Massey's Lê numbers [lambda^0, ..., lambda^s] of f at a general point of V(X) (f vanishing "
+     "there), in generic coordinates; trailing zeros dropped, [] at smooth points of V(f). For an "
+     "isolated singularity, [mu].");
+  m.def("milnor_fibre_euler_characteristic", [poly_in](py::object f, const Ideal& X, int trials) {
+    return milnor_fibre_euler_characteristic(poly_in(f, X), X, local_options(trials));
+  }, py::arg("f"), py::arg("X"), py::arg("trials") = 2,
+     "chi of the Milnor fibre of f at a general point of V(X): 1 + sum (-1)^(n-k) lambda^k.");
+  m.def("sectional_milnor_numbers", [poly_in](py::object f, const Ideal& X, int trials) {
+    return sectional_milnor_numbers(poly_in(f, X), X, local_options(trials));
+  }, py::arg("f"), py::arg("X"), py::arg("trials") = 2,
+     "Teissier's mu*: Milnor numbers of f on general i-planes through a general point of V(X), "
+     "i = 0..n+1; -1 where not isolated.");
   m.def("euler_obstruction", [](const Ideal& X, const Ideal& Z, int trials) {
     return euler_obstruction(X, Z, local_options(trials));
   }, py::arg("X"), py::arg("Z"), py::arg("trials") = 2,

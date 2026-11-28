@@ -141,6 +141,19 @@ Affine varieties only. `push` to a line handles any map (charts at infinity when
 every value, which can be expensive); to higher-dimensional targets it uses `map_stratify(..., proper=False)` and
 raises `NotImplementedError` where the Jelonek flag cannot control the fibres. See the README.
 
+## Lê numbers, Milnor fibres and nearby cycles
+
+```python
+le_numbers(f, X) -> [int, ...]                      # Massey's lambda^0..lambda^s at a general point of V(X)
+milnor_fibre_euler_characteristic(f, X) -> int       # 1 + sum (-1)^(n-k) lambda^k
+sectional_milnor_numbers(f, X) -> [int, ...]         # mu^(0..n+1); -1 where not isolated
+nearby_cycles(f, ring) -> ConstructibleFunction      # psi_f(1)
+vanishing_cycles(f, ring) -> ConstructibleFunction   # phi_f(1) = psi_f(1) - 1_{V(f)}
+```
+
+`f` is a polynomial (or string) on affine space, vanishing on V(X); `X` is prime. Monte Carlo like the local
+invariants. See the README for the method.
+
 ## Maps
 
 ```python

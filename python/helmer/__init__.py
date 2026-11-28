@@ -10,7 +10,9 @@ from ._helmer import (Ring, Poly, Ideal, minimal_primes, eliminate, saturate,
                       multiplicity, contained, in_singular_locus, polar_sequence,
                       polar_multiplicity, min_coarsen,
                       euler_obstruction, global_polar_degrees, global_euler_obstruction,
-                      euler_obstruction_matrix, cc_multiplicities, chern_classes)
+                      euler_obstruction_matrix, cc_multiplicities, chern_classes,
+                      le_numbers, milnor_fibre_euler_characteristic,
+                      sectional_milnor_numbers)
 
 __all__ = ["Ring", "Poly", "Ideal", "minimal_primes", "eliminate", "saturate",
            "intersect", "conormal", "whitney_stratify", "whitney_filtration", "map_stratify",
@@ -20,7 +22,8 @@ __all__ = ["Ring", "Poly", "Ideal", "minimal_primes", "eliminate", "saturate",
            "polar_multiplicity", "min_coarsen",
            "euler_obstruction", "global_polar_degrees", "global_euler_obstruction",
            "euler_obstruction_matrix", "cc_multiplicities", "chern_classes",
-           "euler_characteristic", "csm_class"]
+           "euler_characteristic", "csm_class",
+           "le_numbers", "milnor_fibre_euler_characteristic", "sectional_milnor_numbers"]
 __version__ = "1.0.0"
 
 
@@ -47,7 +50,7 @@ def csm_class(ideal, projective=False, trials=2):
 
 from . import constructible
 from .constructible import (ConstructibleFunction, indicator, from_strata,
-                            euler_obstruction_function)
+                            euler_obstruction_function, nearby_cycles, vanishing_cycles)
 
 _set_seed_compiled = set_seed
 
@@ -59,4 +62,5 @@ def set_seed(seed):
     constructible._rng.seed(seed)
 
 
-__all__ += ["ConstructibleFunction", "indicator", "from_strata", "euler_obstruction_function"]
+__all__ += ["ConstructibleFunction", "indicator", "from_strata", "euler_obstruction_function",
+            "nearby_cycles", "vanishing_cycles"]

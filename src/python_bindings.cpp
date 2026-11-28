@@ -313,11 +313,16 @@ PYBIND11_MODULE(_helmer, m) {
   }, py::arg("f"), py::arg("trials") = 2,
      "CSM class of the projective hypersurface V(f) (support), degrees by dimension, by Aluffi's "
      "formula from the Segre class of the singular subscheme. No stratification is computed.");
-  m.def("csm_class_inclusion_exclusion", [](const Ideal& X, int trials) {
-    return csm_class_inclusion_exclusion(X, local_options(trials));
-  }, py::arg("X"), py::arg("trials") = 2,
-     "CSM class of the support of the projective V(X) by inclusion-exclusion over the r given "
-     "generators (2^r - 1 hypersurfaces, each by hypersurface_csm_class).");
+  m.def("affine_hypersurface_csm_class", [](const Poly& f, int trials) {
+    return affine_hypersurface_csm_class(f, local_options(trials));
+  }, py::arg("f"), py::arg("trials") = 2,
+     "CSM class of the affine hypersurface V(f) ⊂ A^n in A_*(P^n), as csm_class: Aluffi's formula "
+     "for the closure minus the part at infinity.");
+  m.def("csm_class_inclusion_exclusion", [](const Ideal& X, bool projective, int trials) {
+    return csm_class_inclusion_exclusion(X, projective, local_options(trials));
+  }, py::arg("X"), py::arg("projective") = true, py::arg("trials") = 2,
+     "CSM class of the support of V(X) by inclusion-exclusion over the r given generators "
+     "(2^r - 1 hypersurfaces, each by Aluffi's formula).");
   m.def("euler_obstruction", [](const Ideal& X, const Ideal& Z, int trials) {
     return euler_obstruction(X, Z, local_options(trials));
   }, py::arg("X"), py::arg("Z"), py::arg("trials") = 2,

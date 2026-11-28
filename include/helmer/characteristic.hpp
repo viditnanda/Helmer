@@ -32,6 +32,15 @@ long euler_obstruction(const Ideal& X, const Ideal& Z, const LocalOptions& o = {
 // V(Z) (Z radical, pure dimension d), gamma_d = deg Z.
 std::vector<long> global_polar_degrees(const Ideal& Z, const LocalOptions& o = {});
 
+// Polar degrees [delta_0, ..., delta_d] of the projective variety V(X) (X homogeneous,
+// radical, pure dimension d + 1 as a cone): delta_i is the degree of the i-dimensional
+// polar variety, computed as the global polar degree of a general affine chart (a
+// projection from a general centre at infinity is a general linear projection of the
+// chart). delta_d = deg X, and delta_k is the degree of the dual variety for the least k
+// with delta_k != 0, which then has dimension N - 1 - k (Holme, Piene). Their sum is the
+// ED degree of X in general position (Draisma–Horobeţ–Ottaviani–Sturmfels–Thomas).
+std::vector<long> projective_polar_degrees(const Ideal& X, const LocalOptions& o = {});
+
 // The global Euler obstruction sum_i (-1)^(d-i) gamma_i of the affine variety V(Z); it
 // equals chi(V(Z)) when V(Z) is smooth.
 long global_euler_obstruction(const Ideal& Z, const LocalOptions& o = {});

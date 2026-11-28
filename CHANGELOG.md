@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+* Polar degrees of projective varieties, dual varieties (dimension, degree, defect), and
+  Euclidean distance and maximum likelihood degrees, all as critical-point counts modulo random
+  primes: `projective_polar_degrees`, `dual_variety_degree`, `generic_ed_degree`, `ed_degree`,
+  `ml_degree`. Checked on general plane curves (class, ED degree d², ML degree d² + d by Huh's
+  theorem), singular cubics, the twisted cubic, Eckart–Young, and the ML degree 10 of 3×3
+  matrices of rank ≤ 2.
 * Segre classes in ℙᴺ: `segre_class(X, Y)` and `projective_degrees(X, Y)` (Macaulay2
   `SegreClasses`), from projective degrees by Fulton's blow-up formula (Aluffi,
   Harris–Helmer), each a zero-dimensional length modulo random primes. Consequences:

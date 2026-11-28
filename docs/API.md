@@ -170,6 +170,18 @@ All ideals are homogeneous in one ring (ℙᴺ, N + 1 variables); Y = None means
 the local invariants (`trials=2`). `csm_class(I, projective, trials, method)` takes
 `method="auto" | "segre" | "strata"`; "auto" uses Aluffi's formula for any hypersurface. See the README for the method.
 
+## Polar degrees, dual varieties, ED and ML degrees
+
+```python
+projective_polar_degrees(X) -> [int, ...]   # delta_0..delta_d; delta_d = deg X
+dual_variety_degree(X) -> (int, int)        # (dim, deg) of the projective dual
+generic_ed_degree(X) -> int                 # sum of the polar degrees
+ed_degree(Z) -> int                         # critical points of sum (x_i - u_i)^2 (cone if homogeneous)
+ml_degree(X) -> int                         # projective X; likelihood on {sum x_i = 1} off coordinate hyperplanes
+```
+
+Inputs are radical and pure-dimensional. Monte Carlo like the global polar degrees (`trials=2`).
+
 ## Maps
 
 ```python

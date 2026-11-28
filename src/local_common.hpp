@@ -62,4 +62,34 @@ inline std::vector<ulong> random_vector(ulong p, int n) {
   return v;
 }
 
+// For V(Zg) of codimension c in F_p^n (Zg a Gröbner basis): JR = c random combinations of
+// the Jacobian rows, and h = det(JR * R2) for a random n x c matrix R2, which vanishes on
+// Sing V(Zg) and where the combinations degenerate. With c = 0, JR is empty and h = 1.
+struct RegularFrame {
+  std::vector<std::vector<MPoly>> JR;
+  MPoly h;
+};
+inline RegularFrame regular_frame(const CtxPtr& C, const std::vector<MPoly>& Zg, int c) {
+  const ulong p = C->p;
+  const int n = C->n;
+  RegularFrame R{std::vector<std::vector<MPoly>>(c, std::vector<MPoly>(n, MPoly(C))),
+                 MPoly::constant(C, 1)};
+  if (c == 0) return R;
+  for (int a = 0; a < c; ++a)
+    for (auto& g : Zg) {
+      const ulong r = modp::random_elem(p);
+      for (int j = 0; j < n; ++j) R.JR[a][j] = R.JR[a][j] + g.derivative(j).scale(r);
+    }
+  std::vector<std::vector<MPoly>> H(c, std::vector<MPoly>(c, MPoly(C)));
+  for (int b = 0; b < c; ++b)
+    for (int j = 0; j < n; ++j) {
+      const ulong r = modp::random_elem(p);
+      for (int a = 0; a < c; ++a) H[a][b] = H[a][b] + R.JR[a][j].scale(r);
+    }
+  auto hdet = modp::maximal_minors(C, H);
+  if (hdet.empty() || hdet[0].is_zero()) throw modp::Retry("degenerate singular-locus element");
+  R.h = hdet[0];
+  return R;
+}
+
 }  // namespace helmer::detail

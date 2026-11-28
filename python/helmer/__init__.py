@@ -15,7 +15,8 @@ from ._helmer import (Ring, Poly, Ideal, minimal_primes, eliminate, saturate,
                       sectional_milnor_numbers,
                       projective_degrees, segre_class, chern_fulton_class,
                       hypersurface_csm_class, affine_hypersurface_csm_class,
-                      csm_class_inclusion_exclusion)
+                      csm_class_inclusion_exclusion,
+                      projective_polar_degrees, ed_degree, ml_degree)
 
 __all__ = ["Ring", "Poly", "Ideal", "minimal_primes", "eliminate", "saturate",
            "intersect", "conormal", "whitney_stratify", "whitney_filtration", "map_stratify",
@@ -29,7 +30,9 @@ __all__ = ["Ring", "Poly", "Ideal", "minimal_primes", "eliminate", "saturate",
            "le_numbers", "milnor_fibre_euler_characteristic", "sectional_milnor_numbers",
            "projective_degrees", "segre_class", "chern_fulton_class", "milnor_class",
            "hypersurface_csm_class", "affine_hypersurface_csm_class",
-           "csm_class_inclusion_exclusion"]
+           "csm_class_inclusion_exclusion",
+           "projective_polar_degrees", "ed_degree", "ml_degree", "dual_variety_degree",
+           "generic_ed_degree"]
 __version__ = "1.0.0"
 
 
@@ -63,6 +66,21 @@ def csm_class(ideal, projective=False, trials=2, method="auto"):
         for c in classes:
             total = [a + b for a, b in zip(total, c)]
     return total
+
+
+def dual_variety_degree(ideal, trials=2):
+    """(dimension, degree) of the projective dual of V(ideal) (homogeneous, radical, pure
+    dimension), from the polar degrees: the first nonzero delta_k is the degree of the dual,
+    of dimension N - 1 - k."""
+    delta = projective_polar_degrees(ideal, trials=trials)
+    k = next(i for i, v in enumerate(delta) if v)
+    return ideal.ring.nvars - 2 - k, delta[k]
+
+
+def generic_ed_degree(ideal, trials=2):
+    """ED degree of the projective variety V(ideal) after a general change of coordinates:
+    the sum of its polar degrees (Draisma–Horobeţ–Ottaviani–Sturmfels–Thomas, Thm 5.4)."""
+    return sum(projective_polar_degrees(ideal, trials=trials))
 
 
 def milnor_class(ideal, trials=2, method="auto"):

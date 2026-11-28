@@ -6,6 +6,7 @@
 #include "helmer/multiplicity.hpp"
 #include "helmer/characteristic.hpp"
 #include "helmer/segre.hpp"
+#include "helmer/critical.hpp"
 #include "helmer/whitney.hpp"
 
 namespace py = pybind11;
@@ -323,6 +324,24 @@ PYBIND11_MODULE(_helmer, m) {
   }, py::arg("X"), py::arg("projective") = true, py::arg("trials") = 2,
      "CSM class of the support of V(X) by inclusion-exclusion over the r given generators "
      "(2^r - 1 hypersurfaces, each by Aluffi's formula).");
+  m.def("projective_polar_degrees", [](const Ideal& X, int trials) {
+    return projective_polar_degrees(X, local_options(trials));
+  }, py::arg("X"), py::arg("trials") = 2,
+     "Polar degrees [delta_0, ..., delta_d] of the projective variety V(X) (homogeneous, radical, "
+     "pure dimension): delta_i = degree of the i-dimensional polar variety; delta_d = deg X; the "
+     "first nonzero delta_k is the degree of the dual variety, of dimension N - 1 - k.");
+  m.def("ed_degree", [](const Ideal& Z, int trials) {
+    return ed_degree(Z, local_options(trials));
+  }, py::arg("Z"), py::arg("trials") = 2,
+     "Euclidean distance degree of V(Z) (radical, pure dimension): critical points of the squared "
+     "distance to a general point on the regular locus. Homogeneous Z: the ED degree of the cone, "
+     "i.e. of the projective variety.");
+  m.def("ml_degree", [](const Ideal& X, int trials) {
+    return ml_degree(X, local_options(trials));
+  }, py::arg("X"), py::arg("trials") = 2,
+     "Maximum likelihood degree of the projective variety V(X) (homogeneous, radical, pure "
+     "dimension): critical points of the likelihood function for general data on the regular "
+     "part off the coordinate hyperplanes and V(sum x_i).");
   m.def("euler_obstruction", [](const Ideal& X, const Ideal& Z, int trials) {
     return euler_obstruction(X, Z, local_options(trials));
   }, py::arg("X"), py::arg("Z"), py::arg("trials") = 2,

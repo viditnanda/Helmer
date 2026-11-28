@@ -97,6 +97,8 @@ The functions are documented in [docs/API.md](docs/API.md).
 | `multCC(V)` | `cc_multiplicities(S)` | Same sign convention. |
 | `CSM(I)`, `Euler(I)` (`CharacteristicClasses`) | `csm_class(I)`, `euler_characteristic(I)` | Also affine, and per stratum: `chern_classes(S)`. |
 | | `chern_classes(S)` | χ, CSM class, Chern–Mather class and CC multiplicity of every stratum. |
+| | `le_numbers(f, X)`, `milnor_fibre_euler_characteristic(f, X)`, `sectional_milnor_numbers(f, X)` | Lê numbers, Milnor fibres, μ*; see below. |
+| | `nearby_cycles(f, R)`, `vanishing_cycles(f, R)` | ψ_f(1), φ_f(1) as constructible functions. |
 | | `ConstructibleFunction`, `indicator`, `.push`, `.pull`, `.integral` | Constructible functions and Euler calculus; see below. |
 | | `critical_values(F, P, Y)`, `image_closure(F, X, Y)` | |
 | | `global_polar_degrees(Z)`, `global_euler_obstruction(Z)` | Affine polar invariants (Seade–Tibăr–Verjovsky). |
@@ -330,6 +332,38 @@ y² = x³ + t (χ −1 generically, 1 over the cusp), the number of roots of ax�
 arm above (2 configurations, 1 on the reach circle, a circle over the origin and none over the
 rest of the isotropic cone); pushforward preserves Euler integrals.
 
+## Lê numbers, Milnor fibres and nearby cycles
+
+For a polynomial f on affine space, `le_numbers(f, X)` returns Massey's Lê numbers
+λ⁰, …, λˢ of f at a general point p of V(X) ⊆ V(f) (s the dimension of the critical locus
+Σf there); for an isolated singularity this is [μ]. In generic linear coordinates z
+centred at p (directional derivatives along random vectors), with Γ^k the closure of
+V(∂_k f, …, ∂_n f) minus Σf and Γ^(k+1)·V(∂_k f) = Γ^k + Λ^k,
+
+  λ^k = (Λ^k · V(z_0, …, z_(k−1)))_p = i_p(Γ^(k+1) ∩ H_k, V(∂_k f)) − e_p(Γ^k).
+
+Both terms are computed like the local invariants above: the first is a length at p on the
+curve germ Γ^(k+1) ∩ H_k inside the slice H_k = V(z_0, …, z_(k−1)) (Σf removed by saturating
+with a combination of the other partials, which vanishes on Σf only), the second is a
+multiplicity. `milnor_fibre_euler_characteristic` is 1 + Σ (−1)^(n−k) λ^k, and
+`sectional_milnor_numbers` is Teissier's μ* (Milnor numbers on general planes through p).
+
+`nearby_cycles(f, R)` is ψ_f(1), χ of the Milnor fibre at each point of V(f), as a
+`ConstructibleFunction`: any Whitney stratification of V(f) satisfies Thom's a_f
+condition (Briançon–Maisonobe–Merle), so it is constant on strata. `vanishing_cycles` is
+φ_f(1) = ψ_f(1) − 1_{V(f)}, and its `.characteristic_cycle()` gives CC(φ_f).
+
+Checks that do not share code with these formulas:
+
+* For weighted-homogeneous f the Milnor fibre at the origin is the global fibre f⁻¹(1); its
+  Euler characteristic, from `chern_classes`, agrees on seven isolated and non-isolated
+  examples (xyz: λ = (2, 3), χ = 0; x²y² + y²z² + z²x²: λ = (18, 3), χ = 16; …).
+* Briançon–Speder: μ* = (364, 26, 4) for t ≠ 0 and (364, 28, 4) at t = 0, as Kouchnirenko's
+  formula gives on a general plane; meanwhile the family's Lê numbers along the t-axis and at
+  the origin agree (μ-constant: topologically trivial, not Whitney).
+* CC(φ_xyz), computed from Euler obstructions and global polar degrees, has multiplicity 1 on
+  each axis and 2 at the origin: the Lê cycles, as Massey's theory says.
+
 ## Certified membership and elimination
 
 `certify_membership(I, h, block)` returns cofactors with h = Σ c_j g_j over the
@@ -430,7 +464,7 @@ checks multiplicities and polar sequences against closed forms (cones over plane
 degree d: polar sequence (0, d(d−1), d), Euler obstruction 2d − d²), `min_coarsen` against
 M2's `minCoarsenWS` where recorded, the polar route against the conormal route (the polar
 route adds random extra strata; after coarsening the two agree on every affine example),
-and projective varieties against their affine cones. `tests/test_filtration.py` checks that `whitney_filtration` contains the minimal stratification on every example, and `tests/test_characteristic.py` the Euler obstructions, Euler characteristics and Chern classes, and `tests/test_constructible.py` the Euler calculus (199 tests, about 40 s).
+and projective varieties against their affine cones. `tests/test_filtration.py` checks that `whitney_filtration` contains the minimal stratification on every example, and `tests/test_characteristic.py` the Euler obstructions, Euler characteristics and Chern classes, `tests/test_constructible.py` the Euler calculus, and `tests/test_le_numbers.py` Lê numbers and nearby cycles (212 tests, about 45 s).
 Independently of the fixtures, on every example of `bench/examples.py` the chart
 saturation agrees with the exact saturation by all minors, and adding a free variable
 (with a random rational shear) shifts every stratum up by one dimension.
@@ -503,6 +537,8 @@ distributed binary of Helmer is GPL regardless.
 * B. Teissier. *Variétés polaires II: multiplicités polaires, sections planes, et conditions de Whitney.* LNM 961 (1982).
 * J. Seade, M. Tibăr, A. Verjovsky. *Global Euler obstruction and polar invariants.* arXiv:math/0310431.
 * J. Schürmann, M. Tibăr. *Index formula for MacPherson cycles of affine algebraic varieties.* arXiv:math/0603338.
+* D. B. Massey. *Lê Cycles and Hypersurface Singularities.* LNM 1615 (1995).
+* J. Briançon, P. Maisonobe, M. Merle. *Localisation de systèmes différentiels, stratifications de Whitney et condition de Thom.* Invent. Math. 117 (1994).
 * J. Schürmann. *Chern classes and transversality for singular spaces.* In *Singularities in Geometry, Topology, Foliations and Dynamics* (2017).
 * msolve: J. Berthomieu, C. Eder, M. Safey El Din. *msolve: a library for solving polynomial systems.* ISSAC 2021.
 * FLINT: The FLINT team. *FLINT: Fast Library for Number Theory.*

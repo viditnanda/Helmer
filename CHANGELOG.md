@@ -11,6 +11,12 @@
   through one general F_p-point (Monte Carlo, two agreeing runs): `multiplicity` (Samuel
   multiplicity, any X ⊆ Y; no Segre classes needed), `polar_sequence`, `polar_multiplicity`,
   `in_singular_locus`, and `contained` (V(X) ⊆ V(Y)).
+* Lê numbers (Massey), Euler characteristics of Milnor fibres and Teissier's μ* at a
+  general point of a subvariety: `le_numbers`, `milnor_fibre_euler_characteristic`,
+  `sectional_milnor_numbers`; nearby and vanishing cycles of the constant function as
+  constructible functions: `nearby_cycles`, `vanishing_cycles`. Local lengths on polar
+  curve germs in generic slices; checked against global fibres of weighted-homogeneous f,
+  Kouchnirenko's formula (Briançon–Speder) and Massey's Lê cycles = CC(φ_f).
 * Constructible functions and Euler calculus (`ConstructibleFunction`, `indicator`,
   `from_strata`, `euler_obstruction_function`): canonical ℤ-combinations of indicators of
   irreducible closed subvarieties; arithmetic, Euler integrals, pullback, Euler-obstruction

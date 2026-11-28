@@ -59,6 +59,19 @@ std::vector<long> polar_sequence(const Ideal& X, const Ideal& Z, const LocalOpti
 // w-dimensional generic polar variety of Z.
 long polar_multiplicity(const Ideal& X, const Ideal& Z, int w, const LocalOptions& o = {});
 
+// Lê numbers lambda^0, ..., lambda^s of f (Massey) at a general point of V(X), where f
+// vanishes on V(X) and s is the dimension of its critical locus there (trailing zeros
+// dropped; empty at smooth points of V(f)). Generic coordinates come from the random
+// choices. For an isolated singularity lambda^0 = mu.
+std::vector<long> le_numbers(const Poly& f, const Ideal& X, const LocalOptions& o = {});
+// chi of the Milnor fibre of f at a general point of V(X): 1 + sum_k (-1)^(n-k) lambda^k
+// (n + 1 = number of variables).
+long milnor_fibre_euler_characteristic(const Poly& f, const Ideal& X, const LocalOptions& o = {});
+// Teissier's mu*: Milnor numbers of f restricted to general i-planes through a general
+// point of V(X), i = 0..n+1 (mu^(0) = 1, mu^(n+1) = mu); -1 where the restriction has
+// a non-isolated critical point.
+std::vector<long> sectional_milnor_numbers(const Poly& f, const Ideal& X, const LocalOptions& o = {});
+
 // The coarsest Whitney stratification refined by S (S itself a Whitney stratification,
 // such as whitney_stratify's output). A stratum X is merged into the open stratum of
 // Y when Y is the unique smallest stratum whose closure contains X, every stratum

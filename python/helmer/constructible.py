@@ -18,7 +18,8 @@ import random as _random
 
 from . import _helmer as _h
 
-__all__ = ["ConstructibleFunction", "indicator", "from_strata", "euler_obstruction_function"]
+__all__ = ["ConstructibleFunction", "indicator", "from_strata", "euler_obstruction_function",
+           "nearby_cycles", "vanishing_cycles"]
 
 
 class ConstructibleFunction:
@@ -344,3 +345,21 @@ def euler_obstruction_function(V, trials=2):
     for d, L in S.items():
         values[d] = [M[pos[(d, i)]][t] for i in range(len(L))]
     return from_strata(S, values)
+
+
+def nearby_cycles(f, ring, trials=2):
+    """psi_f(1) on V(f) ⊂ affine space: chi of the Milnor fibre of f at each point. Any
+    Whitney stratification of V(f) satisfies Thom's a_f condition
+    (Briançon–Maisonobe–Merle), so this is constant on its strata, and is computed from
+    the Lê numbers at a general point of each."""
+    f = f if isinstance(f, _h.Poly) else _h.Poly(ring, str(f))
+    S = _h.whitney_stratify(_h.Ideal(ring, [f]))
+    values = {d: [_h.milnor_fibre_euler_characteristic(f, P, trials=trials) for P in L]
+              for d, L in S.items()}
+    return from_strata(S, values)
+
+
+def vanishing_cycles(f, ring, trials=2):
+    """phi_f(1) = psi_f(1) - 1_{V(f)}: the reduced Euler characteristic of the Milnor
+    fibre at each point of V(f)."""
+    return nearby_cycles(f, ring, trials) - indicator(_h.Ideal(ring, [str(f)]))

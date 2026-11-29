@@ -131,19 +131,16 @@ std::optional<std::vector<ulong>> general_point(const CtxPtr& C, const ModGB& GX
 // positive-dimensional components elsewhere).
 long local_length_at_origin(const CtxPtr& Cz, const std::vector<MPoly>& Cl) {
   const int s = Cz->n;
-  // The origin is isolated iff it lies on no component of V(Cl) outside V(l) for a general
-  // linear l through it, i.e. iff Cl : l^infinity does not vanish there.
-  MPoly l(Cz);
-  for (int i = 0; i < s; ++i) l = l + MPoly::var(Cz, i).scale(modp::random_unit(Cz->p));
-  bool through = true;
-  for (auto& f : modp::saturate(Cz, Cl, l)) through = through && f.constant_term() == 0;
-  if (through) throw modp::NotIsolated();
-  // An isolated point: L_N = length of O/(I + (z_1^N, ..., z_s^N)) is non-decreasing and
-  // reaches the local length; L_N = L_2N forces I + (z^N) = I + (z^(N+1)) locally, so
-  // (z^N) ⊂ I by Nakayama and L_N is the local length. Doubling N needs only s extra
-  // generators per step and no a priori bound on the length.
-  // Isolated, so L_N stabilises by N = 2 (local length + 1). The bound below is reached only
-  // if the random test above was unlucky (a component through 0 inside V(l)).
+  // L_N = length of O/(I + (z_1^N, ..., z_s^N)) is non-decreasing; L_N = L_2N forces
+  // I + (z^N) = I + (z^(N+1)) locally, so (z^N) ⊂ I by Nakayama: the origin is isolated and
+  // L_N is the local length. Doubling N needs only s extra generators per step and no a
+  // priori bound. If L is still growing at N = T, decide isolatedness once: the origin is
+  // isolated iff Cl : l^infinity does not vanish there for a general linear l through it.
+  // That saturation is global (it sees every far-away point of V(Cl)), so T is scaled to the
+  // input, 4 s max deg Cl; T only decides when to pay for the test, not the answer.
+  long T = 64;
+  for (auto& f : Cl) T = std::max<long>(T, 4L * s * static_cast<long>(f.total_degree()));
+  bool tested = false;
   long prev = -1;
   for (long N = 1; N <= (1L << 40); N *= 2) {
     auto F = Cl;
@@ -159,7 +156,16 @@ long local_length_at_origin(const CtxPtr& Cz, const std::vector<MPoly>& Cl) {
     if (L < 0) throw modp::Retry("local length at the origin is not finite");
     if (L == prev) return L;
     prev = L;
+    if (!tested && N >= T) {
+      tested = true;
+      MPoly l(Cz);
+      for (int i = 0; i < s; ++i) l = l + MPoly::var(Cz, i).scale(modp::random_unit(Cz->p));
+      bool through = true;
+      for (auto& f : modp::saturate(Cz, Cl, l)) through = through && f.constant_term() == 0;
+      if (through) throw modp::NotIsolated();
+    }
   }
+  // Reached only if the isolatedness test was unlucky (a component through 0 inside V(l)).
   throw modp::Retry("local length did not stabilise");
 }
 
@@ -546,6 +552,46 @@ long milnor_fibre_euler_characteristic(const Poly& f, const Ideal& X, const Loca
 std::vector<long> sectional_milnor_numbers(const Poly& f, const Ideal& X, const LocalOptions& o) {
   return agree<std::vector<long>>(o, "sectional_milnor_numbers",
                                   [&](ulong p) { return sectional_run(f, X, p); });
+}
+
+namespace {
+// mu (tjurina = false) or tau of f at the rational point a: the local length at the origin
+// of (df) or (f - f(a), df) after translating a to 0, by the doubling search.
+long local_algebra_length(const Poly& f, const std::vector<Poly>& a, bool tjurina,
+                          const LocalOptions& o) {
+  const auto& R = f.ring();
+  const int n = R->nvars();
+  if (static_cast<int>(a.size()) != n)
+    throw std::invalid_argument("helmer: the point needs one coordinate per variable");
+  std::vector<Poly> images;
+  for (int i = 0; i < n; ++i) {
+    if (!a[i].is_constant()) throw std::invalid_argument("helmer: point coordinates must be constants");
+    images.push_back(Poly::var(R, i) + a[i]);
+  }
+  const Poly g = f.compose(images);
+  std::vector<Poly> J;
+  for (int i = 0; i < n; ++i) J.push_back(g.derivative(i));
+  if (tjurina) J.push_back(g - g.compose(std::vector<Poly>(n, Poly::constant(R, 0))));  // g - g(0)
+  return agree<long>(o, tjurina ? "tjurina_number" : "milnor_number", [&](ulong p) {
+    auto C = modp::make_ctx(p, n);
+    std::vector<MPoly> F;
+    for (auto& h : J)
+      if (!h.is_zero()) F.push_back(modp::reduce(h, C));
+    try {
+      return local_length_at_origin(C, F);
+    } catch (const modp::NotIsolated&) {
+      throw std::domain_error("helmer: the point is not an isolated critical point");
+    }
+  });
+}
+}  // namespace
+
+long milnor_number(const Poly& f, const std::vector<Poly>& a, const LocalOptions& o) {
+  return local_algebra_length(f, a, false, o);
+}
+
+long tjurina_number(const Poly& f, const std::vector<Poly>& a, const LocalOptions& o) {
+  return local_algebra_length(f, a, true, o);
 }
 
 }  // namespace helmer

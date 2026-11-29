@@ -369,6 +369,21 @@ Checks that do not share code with these formulas:
 * CC(φ_xyz), computed from Euler obstructions and global polar degrees, has multiplicity 1 on
   each axis and 2 at the origin: the Lê cycles, as Massey's theory says.
 
+## Milnor and Tjurina numbers at a point
+
+`milnor_number(f, point)` and `tjurina_number(f, point)` give μ = dim O_a/(∂f) and
+τ = dim O_a/(f − f(a), ∂f) at a rational point a (default the origin). After translating a to the
+origin, the local length of an ideal I is found by doubling N in
+L_N = dim O/(I + (z₁ᴺ, …, z_sᴺ)): the sequence is non-decreasing, and L_N = L_2N forces (zᴺ) ⊂ I
+locally by Nakayama's lemma, so L_N is the local length and the point is certified isolated.
+Each step is one msolve computation with s extra generators, so no global critical locus and no
+local standard basis is needed. A non-isolated critical point raises ValueError.
+
+Against Singular's `milnor` and `tjurina` (local standard bases over ℚ), the two are level on
+easy germs: 1–7 ms here for both numbers with two agreeing primes, e.g. μ = 3884, τ = 2912 for
+x⁸ + y⁹ + z¹⁰ + w¹¹ + x²y²z²w². On germs with many higher-order terms, Singular did not finish
+within 300 s on cases this route answers in seconds.
+
 ## Segre classes, Chern–Fulton and Milnor classes
 
 `segre_class(X, Y)` is the Segre class s(X ∩ Y, Y) of homogeneous ideals in ℙᴺ (Y defaults

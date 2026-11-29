@@ -342,6 +342,25 @@ PYBIND11_MODULE(_helmer, m) {
      "Maximum likelihood degree of the projective variety V(X) (homogeneous, radical, pure "
      "dimension): critical points of the likelihood function for general data on the regular "
      "part off the coordinate hyperplanes and V(sum x_i).");
+  auto point_of = [](const RingPtr& R, py::object pt) {
+    std::vector<Poly> a;
+    if (pt.is_none()) {
+      for (int i = 0; i < R->nvars(); ++i) a.push_back(Poly::constant(R, 0));
+    } else {
+      for (auto v : pt) a.push_back(Poly(R, py::str(v).cast<std::string>()));
+    }
+    return a;
+  };
+  m.def("milnor_number", [point_of](const Poly& f, py::object point, int trials) {
+    return milnor_number(f, point_of(f.ring(), point), local_options(trials));
+  }, py::arg("f"), py::arg("point") = py::none(), py::arg("trials") = 2,
+     "Milnor number dim O_a/(df) of f at the rational point a (default: the origin), as a local "
+     "length by a doubling search on (z_i^N); 0 off the critical locus; ValueError at a "
+     "non-isolated critical point. Monte Carlo over random primes.");
+  m.def("tjurina_number", [point_of](const Poly& f, py::object point, int trials) {
+    return tjurina_number(f, point_of(f.ring(), point), local_options(trials));
+  }, py::arg("f"), py::arg("point") = py::none(), py::arg("trials") = 2,
+     "Tjurina number dim O_a/(f - f(a), df) of f at the rational point a (default: the origin).");
   m.def("euler_obstruction", [](const Ideal& X, const Ideal& Z, int trials) {
     return euler_obstruction(X, Z, local_options(trials));
   }, py::arg("X"), py::arg("Z"), py::arg("trials") = 2,

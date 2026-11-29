@@ -1,5 +1,14 @@
 # Changes
 
+## Unreleased
+
+* `milnor_number(f, point)` and `tjurina_number(f, point)`: local lengths at a rational point
+  by the doubling search, with no global critical locus and no local standard basis. Against
+  Singular's `milnor`/`tjurina` (local orderings, ℚ): about the same on easy germs (1–7 ms for
+  both numbers, two primes each), and seconds where Singular did not finish in 300 s on germs
+  with many higher-order terms. The global isolatedness test in local lengths now runs only if
+  the search has not stopped by N = 4 s max deg, which also speeds up the test suite.
+
 ## 2.0.0 (2026-11-29)
 
 Helmer is now a library for the geometry of singular varieties, not only their Whitney

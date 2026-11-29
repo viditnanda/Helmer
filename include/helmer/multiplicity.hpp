@@ -80,4 +80,12 @@ std::vector<long> sectional_milnor_numbers(const Poly& f, const Ideal& X, const 
 Stratification min_coarsen(const Stratification& S, const LocalOptions& o = {},
                            const std::function<void(const std::string&)>& log = {});
 
+// Milnor number mu = dim O_a / (df) and Tjurina number tau = dim O_a / (f, df) of f at the
+// rational point a (one constant per variable), as local lengths at a found by a doubling
+// search on (z^N) after translating a to the origin: no global critical locus and no local
+// standard basis. 0 if a is not a critical point (tau: if f(a) != 0 or not critical);
+// std::domain_error if a is a non-isolated critical point. Monte Carlo over random primes.
+long milnor_number(const Poly& f, const std::vector<Poly>& a, const LocalOptions& o = {});
+long tjurina_number(const Poly& f, const std::vector<Poly>& a, const LocalOptions& o = {});
+
 }  // namespace helmer

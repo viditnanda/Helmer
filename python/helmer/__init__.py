@@ -16,7 +16,7 @@ from ._helmer import (Ring, Poly, Ideal, minimal_primes, eliminate, saturate,
                       projective_degrees, segre_class, chern_fulton_class,
                       hypersurface_csm_class, affine_hypersurface_csm_class,
                       csm_class_inclusion_exclusion,
-                      projective_polar_degrees)
+                      projective_polar_degrees, milnor_number, tjurina_number)
 from ._helmer import ed_degree as _ed_degree_lagrange, ml_degree as _ml_degree_lagrange
 
 __all__ = ["Ring", "Poly", "Ideal", "minimal_primes", "eliminate", "saturate",
@@ -33,7 +33,7 @@ __all__ = ["Ring", "Poly", "Ideal", "minimal_primes", "eliminate", "saturate",
            "hypersurface_csm_class", "affine_hypersurface_csm_class",
            "csm_class_inclusion_exclusion",
            "projective_polar_degrees", "ed_degree", "ml_degree", "dual_variety_degree",
-           "generic_ed_degree"]
+           "generic_ed_degree", "milnor_number", "tjurina_number"]
 __version__ = "2.0.0"
 
 

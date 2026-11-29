@@ -24,6 +24,11 @@ struct Retry : std::runtime_error {
 
 // The subvariety has no F_p-point on the slices tried (e.g. conjugate points whose
 // field of definition does not split at p): try another prime.
+// A local length was asked for at a point that is not isolated in its scheme: a
+// mathematical answer, unlike Retry.
+struct NotIsolated : std::runtime_error {
+  NotIsolated() : std::runtime_error("helmer: the point is not isolated") {}
+};
 struct NoPoint : std::runtime_error {
   NoPoint() : std::runtime_error("helmer: no F_p-point found") {}
 };

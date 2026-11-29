@@ -424,10 +424,17 @@ the degrees of the input.
 * `projective_polar_degrees(X)`: δ_i, the degree of the i-dimensional polar variety of the
   projective variety V(X), i = 0..dim X. These are the global polar degrees of a general
   affine chart, because projecting from a general centre at infinity is a general linear
-  projection of the chart. δ_(dim X) = deg X.
+  projection of the chart. δ_(dim X) = deg X. Global polar varieties are cut out in kernel
+  coordinates: rank (JR · B) < c iff μ · JR · B = 0 for some μ ∈ ℙ^(c−1) (B a general basis of
+  the projection's kernel), which gives n − i − 1 equations of degree deg F in place of
+  C(n − i − 1, c) minors of degree c(deg F − 1). The projection to x is birational onto the
+  polar variety, so degrees are unchanged; P² × P³ ⊂ ℙ¹¹ takes 11 s instead of 126 s, and
+  G(2, 5) 0.08 s instead of 0.94 s. (Local polar multiplicities keep the minors: at a singular
+  point the incidence variety can have a positive-dimensional fibre, so its multiplicity is
+  not the polar variety's.)
 * `dual_variety_degree(X)`: (dimension, degree) of the projective dual. If k is the least index
   with δ_k ≠ 0, the dual has dimension N − 1 − k and degree δ_k (Holme, Piene); k is the dual
-  defect.
+  defect. The dual of ℙᴺ is empty, returned as (−1, 0).
 * `generic_ed_degree(X)` = Σ δ_i, the ED degree after a general change of coordinates
   (Draisma–Horobeţ–Ottaviani–Sturmfels–Thomas, Theorem 5.4).
 * `ed_degree(Z)`: the critical points of Σ (x_i − u_i)² on V(Z)_reg for general u, in the given
@@ -439,6 +446,13 @@ the degrees of the input.
   model has ML degree 1, 3×3 matrices of rank ≤ 2 have 10, and 4×4 matrices of rank ≤ 3 have
 191 (15 s for two agreeing runs; the same Lagrange system with one saturation takes 46 s in
 Macaulay2 1.22).
+
+Both degrees have a second route, `method="euler"`, through Euler obstructions and
+constructible functions: EDdeg(Z) = (−1)^dim Z ∫ Eu_Z over the complement of the isotropic
+quadric Σ (x_i − u_i)² = 0 (Maxim–Rodriguez–Wang), and MLdeg(X) = (−1)^dim X ∫ Eu_X over the very
+affine part (Budur–Wang, Rodriguez–Wang). It needs a Whitney stratification and a prime input,
+and the tests check that the two routes agree on smooth and singular curves and surfaces
+(including Cayley's four-nodal cubic).
 
 Checks: a general plane curve of degree d has class d(d − 1), ED degree d² and, by Huh's
 theorem (ML degree = signed χ of the very affine curve, here 3d − d² − 4d), ML degree d² + d.
@@ -631,5 +645,8 @@ distributed binary of Helmer is GPL regardless.
 * J. Draisma, E. Horobeţ, G. Ottaviani, B. Sturmfels, R. Thomas. *The Euclidean distance degree of an algebraic variety.* Found. Comput. Math. 16 (2016).
 * F. Catanese, S. Hoşten, A. Khetan, B. Sturmfels. *The maximum likelihood degree.* Amer. J. Math. 128 (2006).
 * J. Huh. *The maximum likelihood degree of a very affine variety.* Compos. Math. 149 (2013).
+* L. Maxim, J. I. Rodriguez, B. Wang. *Euclidean distance degree of the multiview variety.* SIAM J. Appl. Algebra Geom. 4 (2020).
+* J. I. Rodriguez, B. Wang. *Computing Euler obstruction functions using maximum likelihood degrees.* Int. Math. Res. Not. (2020).
+* N. Budur, B. Wang. *Bounding the maximum likelihood degree.* Math. Res. Lett. 23 (2016).
 * msolve: J. Berthomieu, C. Eder, M. Safey El Din. *msolve: a library for solving polynomial systems.* ISSAC 2021.
 * FLINT: The FLINT team. *FLINT: Fast Library for Number Theory.*

@@ -137,13 +137,15 @@ long local_length_at_origin(const CtxPtr& Cz, const std::vector<MPoly>& Cl) {
   for (int i = 0; i < s; ++i) l = l + MPoly::var(Cz, i).scale(modp::random_unit(Cz->p));
   bool through = true;
   for (auto& f : modp::saturate(Cz, Cl, l)) through = through && f.constant_term() == 0;
-  if (through) throw modp::Retry("origin is not an isolated point");
+  if (through) throw modp::NotIsolated();
   // An isolated point: L_N = length of O/(I + (z_1^N, ..., z_s^N)) is non-decreasing and
   // reaches the local length; L_N = L_2N forces I + (z^N) = I + (z^(N+1)) locally, so
   // (z^N) ⊂ I by Nakayama and L_N is the local length. Doubling N needs only s extra
   // generators per step and no a priori bound on the length.
+  // Isolated, so L_N stabilises by N = 2 (local length + 1). The bound below is reached only
+  // if the random test above was unlucky (a component through 0 inside V(l)).
   long prev = -1;
-  for (long N = 1; N <= (1L << 20); N *= 2) {
+  for (long N = 1; N <= (1L << 40); N *= 2) {
     auto F = Cl;
     for (int i = 0; i < s; ++i) {
       MPoly t = MPoly::constant(Cz, 1), zi = MPoly::var(Cz, i);
@@ -158,7 +160,7 @@ long local_length_at_origin(const CtxPtr& Cz, const std::vector<MPoly>& Cl) {
     if (L == prev) return L;
     prev = L;
   }
-  throw modp::Retry("origin is not an isolated point");
+  throw modp::Retry("local length did not stabilise");
 }
 
 // w-dimensional part.
@@ -399,7 +401,7 @@ std::vector<long> sectional_run(const Poly& fq, const Ideal& X, ulong p) {
     for (int j = 0; j < i; ++j) Jg.push_back(g.derivative(j));
     try {
       mu.push_back(local_mult(Cu, Jg, nullptr, 0));
-    } catch (const modp::Retry&) {
+    } catch (const modp::NotIsolated&) {
       mu.push_back(-1);  // not an isolated critical point
     }
   }

@@ -2,6 +2,7 @@
 
 #include "helmer/ideal.hpp"
 
+#include <algorithm>
 #include <flint/fmpq.h>
 #include <flint/fmpz.h>
 #include <flint/ulong_extras.h>
@@ -233,30 +234,45 @@ long staircase(const ModGB& G, int n) {
     }
     if (!pure) return -1;
   }
-  // Each standard monomial m != 1 has the standard parent m / x_{max var of m}:
-  // enumerate the staircase as a tree.
-  long count = 0;
-  std::vector<int> m(n, 0);
-  auto standard = [&]() {
-    for (auto& l : G.lead) {
-      bool div = true;
-      for (int u = 0; u < n; ++u)
-        if (l[u] > m[u]) { div = false; break; }
-      if (div) return false;
+  // Count monomials outside the (zero-dimensional) monomial ideal of the leads by slicing in
+  // the last variable: for x_v^e the slice is the monomial ideal of the leads with
+  // exponent <= e in x_v, and it changes only at exponents that occur among the leads.
+  // Recursion depth is the number of variables, not the degree.
+  std::function<long(const std::vector<std::vector<int>>&, int)> count =
+      [&](const std::vector<std::vector<int>>& L, int k) -> long {
+    for (auto& l : L) {
+      bool one = true;
+      for (int u = 0; u < k && one; ++u) one = l[u] == 0;
+      if (one) return 0;  // 1 is in the ideal
     }
-    return true;
-  };
-  std::function<void(int)> rec = [&](int maxvar) {
-    ++count;
-    if (count > 50000000) throw std::runtime_error("modp::staircase: too large");
-    for (int v = maxvar; v < n; ++v) {
-      m[v]++;
-      if (standard()) rec(v);
-      m[v]--;
+    if (k == 0) return 1;
+    const int v = k - 1;
+    int a = -1;  // the pure power of x_v
+    std::vector<int> breaks{0};
+    for (auto& l : L) {
+      bool pure = l[v] > 0;
+      for (int u = 0; u < v && pure; ++u) pure = l[u] == 0;
+      if (pure && (a < 0 || l[v] < a)) a = l[v];
+      breaks.push_back(l[v]);
     }
+    std::sort(breaks.begin(), breaks.end());
+    breaks.erase(std::unique(breaks.begin(), breaks.end()), breaks.end());
+    long total = 0;
+    for (size_t j = 0; j < breaks.size() && breaks[j] < a; ++j) {
+      const long hi = std::min<long>(j + 1 < breaks.size() ? breaks[j + 1] : a, a);
+      std::vector<std::vector<int>> slice;
+      for (auto& l : L)
+        if (l[v] <= breaks[j]) slice.push_back(l);
+      const long c = count(slice, v), run = hi - breaks[j];
+      long t;
+      if (__builtin_mul_overflow(c, run, &t) || __builtin_add_overflow(total, t, &total))
+        throw std::overflow_error("helmer: staircase too large");
+    }
+    return total;
   };
-  rec(0);
-  return count;
+  std::vector<std::vector<int>> L;
+  for (auto& l : G.lead) L.emplace_back(l.begin(), l.end());
+  return count(L, n);
 }
 
 long length(const CtxPtr& C, const std::vector<MPoly>& F) { return staircase(groebner(C, F), C->n); }

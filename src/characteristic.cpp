@@ -47,17 +47,60 @@ std::vector<long> global_polar_run(const CtxPtr& C, const std::vector<MPoly>& F)
   auto frame = detail::regular_frame(C, Zg, c);
   const auto& JR = frame.JR;
   const MPoly& h = frame.h;
+  // Polar locus of a general projection C^n -> C^(i+1) with kernel spanned by the columns
+  // of a general n x (n-i-1) matrix B: rank [A ; JR] < c + i + 1 iff rank (JR B) < c iff
+  // mu JR B = 0 for some mu in P^(c-1). For c = 1 the conditions are the entries of JR B.
+  // Otherwise mu is a new point in a general affine chart of P^(c-1) (c - 1 coordinates):
+  // n - i - 1 equations of degree deg F instead of C(n - i - 1, c) maximal minors of degree
+  // c (deg F - 1); the projection to x is birational onto the polar variety.
   for (int i = 0; i < d; ++i) {
-    std::vector<std::vector<MPoly>> M;
-    for (int r = 0; r <= i; ++r) {
-      M.emplace_back();
-      for (int j = 0; j < n; ++j) M.back().push_back(MPoly::constant(C, modp::random_elem(p)));
+    const int k = n - i - 1;
+    std::vector<std::vector<ulong>> B(n, std::vector<ulong>(k));
+    for (auto& row : B)
+      for (auto& v : row) v = modp::random_elem(p);
+    auto JRB = [&](const CtxPtr& D, const std::vector<MPoly>& emb) {
+      std::vector<std::vector<MPoly>> out(c, std::vector<MPoly>(k, MPoly(D)));
+      for (int a = 0; a < c; ++a)
+        for (int j = 0; j < n; ++j) {
+          const MPoly e = JR[a][j].compose(D, emb);
+          for (int b = 0; b < k; ++b) out[a][b] = out[a][b] + e.scale(B[j][b]);
+        }
+      return out;
+    };
+    long L;
+    if (c == 1) {
+      std::vector<MPoly> id;
+      for (int j = 0; j < n; ++j) id.push_back(MPoly::var(C, j));
+      auto K = Zg;
+      const auto M = JRB(C, id);  // (not JRB(...)[0] in the range-for: a dangling temporary)
+      for (auto& f : M[0]) K.push_back(f);
+      add_hyperplanes(K, i);
+      L = modp::length_off(C, K, h);
+    } else {
+      auto D = modp::make_ctx(p, n + c - 1);
+      std::vector<MPoly> emb;
+      for (int j = 0; j < n; ++j) emb.push_back(MPoly::var(D, j));
+      std::vector<MPoly> mu;  // a general affine chart of P^(c-1)
+      for (int a = 0; a < c; ++a) {
+        MPoly m = MPoly::constant(D, modp::random_elem(p));
+        for (int t = 0; t < c - 1; ++t) m = m + MPoly::var(D, n + t).scale(modp::random_elem(p));
+        mu.push_back(std::move(m));
+      }
+      auto M = JRB(D, emb);
+      std::vector<MPoly> K;
+      for (auto& g : Zg) K.push_back(g.compose(D, emb));
+      for (int b = 0; b < k; ++b) {
+        MPoly e(D);
+        for (int a = 0; a < c; ++a) e = e + mu[a] * M[a][b];
+        K.push_back(std::move(e));
+      }
+      for (int a = 0; a < i; ++a) {
+        MPoly l = MPoly::constant(D, modp::random_elem(p));
+        for (int j = 0; j < n; ++j) l = l + MPoly::var(D, j).scale(modp::random_elem(p));
+        K.push_back(std::move(l));
+      }
+      L = modp::length_off(D, K, h.compose(D, emb));
     }
-    for (auto& row : JR) M.push_back(row);
-    auto K = Zg;
-    for (auto& f : modp::maximal_minors(C, M)) K.push_back(f);
-    add_hyperplanes(K, i);
-    const long L = modp::length_off(C, K, h);
     if (L < 0) throw modp::Retry("polar section is not zero-dimensional");
     gamma[i] = L;
   }

@@ -1,6 +1,8 @@
 // Shared by the Monte Carlo local and global invariants (not installed).
 #pragma once
 
+#include <stdexcept>
+
 #include "helmer/modp.hpp"
 #include "helmer/multiplicity.hpp"
 
@@ -90,6 +92,19 @@ inline RegularFrame regular_frame(const CtxPtr& C, const std::vector<MPoly>& Zg,
   if (hdet.empty() || hdet[0].is_zero()) throw modp::Retry("degenerate singular-locus element");
   R.h = hdet[0];
   return R;
+}
+
+// Checked machine-integer arithmetic for degrees and classes: overflow is an error, never a
+// silently wrong answer.
+inline long ck_add(long a, long b) {
+  long r;
+  if (__builtin_add_overflow(a, b, &r)) throw std::overflow_error("helmer: integer overflow");
+  return r;
+}
+inline long ck_mul(long a, long b) {
+  long r;
+  if (__builtin_mul_overflow(a, b, &r)) throw std::overflow_error("helmer: integer overflow");
+  return r;
 }
 
 }  // namespace helmer::detail

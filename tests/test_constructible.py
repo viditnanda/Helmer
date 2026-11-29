@@ -89,3 +89,12 @@ def test_from_strata_round_trip():
     S = helmer.whitney_stratify(Ideal(R, ["x^2-y^2*z"]))
     values = {d: [d + 1 for _ in L] for d, L in S.items()}
     assert helmer.from_strata(S, values).on(S) == values
+
+
+def test_push_target_coordinate_sharing_a_source_name():
+    # renaming coordinates must not change the answer (the charts at infinity used to put
+    # the target coordinate into the source ring by name)
+    R = Ring("x,y")
+    for t in ["s", "x", "y"]:
+        S = Ring(t)
+        assert indicator(Ideal(R, [])).push(["x*(x*y-1)"], S) == cf(S, [([t], 1)])

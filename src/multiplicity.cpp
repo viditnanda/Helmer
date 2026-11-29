@@ -127,6 +127,40 @@ std::optional<std::vector<ulong>> general_point(const CtxPtr& C, const ModGB& GX
 // Multiplicity at the origin of V(G) : h^∞ in slice coordinates z (Cz), where the slice
 // has dimension n - w + 1 (a general linear space through the point; all of k^n if w = 0)
 // and w is the local dimension expected at the origin. 0 if the origin is not on a
+// The length at the origin of F, which must be zero-dimensional there (it may have
+// positive-dimensional components elsewhere).
+long local_length_at_origin(const CtxPtr& Cz, const std::vector<MPoly>& Cl) {
+  const int s = Cz->n;
+  // The origin is isolated iff it lies on no component of V(Cl) outside V(l) for a general
+  // linear l through it, i.e. iff Cl : l^infinity does not vanish there.
+  MPoly l(Cz);
+  for (int i = 0; i < s; ++i) l = l + MPoly::var(Cz, i).scale(modp::random_unit(Cz->p));
+  bool through = true;
+  for (auto& f : modp::saturate(Cz, Cl, l)) through = through && f.constant_term() == 0;
+  if (through) throw modp::Retry("origin is not an isolated point");
+  // An isolated point: L_N = length of O/(I + (z_1^N, ..., z_s^N)) is non-decreasing and
+  // reaches the local length; L_N = L_2N forces I + (z^N) = I + (z^(N+1)) locally, so
+  // (z^N) ⊂ I by Nakayama and L_N is the local length. Doubling N needs only s extra
+  // generators per step and no a priori bound on the length.
+  long prev = -1;
+  for (long N = 1; N <= (1L << 20); N *= 2) {
+    auto F = Cl;
+    for (int i = 0; i < s; ++i) {
+      MPoly t = MPoly::constant(Cz, 1), zi = MPoly::var(Cz, i);
+      for (long e = N; e; e >>= 1) {  // t = z_i^N by repeated squaring
+        if (e & 1) t = t * zi;
+        zi = zi * zi;
+      }
+      F.push_back(std::move(t));
+    }
+    const long L = modp::length(Cz, F);
+    if (L < 0) throw modp::Retry("local length at the origin is not finite");
+    if (L == prev) return L;
+    prev = L;
+  }
+  throw modp::Retry("origin is not an isolated point");
+}
+
 // w-dimensional part.
 long local_mult(const CtxPtr& Cz, const std::vector<MPoly>& G, const MPoly* h, int w) {
   const int s = Cz->n;
@@ -138,31 +172,7 @@ long local_mult(const CtxPtr& Cz, const std::vector<MPoly>& G, const MPoly* h, i
   if (w == 0) {
     auto Cl = h ? modp::saturate(Cz, G, *h) : G;
     if (!at_origin(Cl)) return 0;
-    // An isolated point: the length of O/(m^N) stabilises exactly at the local length.
-    long prev = -1;
-    for (int N = 1; N <= 64; ++N) {
-      auto F = Cl;
-      std::vector<int> e(s, 0);
-      std::function<void(int, int)> mon = [&](int v, int left) {
-        if (v == s - 1) {
-          e[v] = left;
-          MPoly t = MPoly::constant(Cz, 1);
-          for (int i = 0; i < s; ++i)
-            for (int j = 0; j < e[i]; ++j) t = t * MPoly::var(Cz, i);
-          F.push_back(std::move(t));
-          return;
-        }
-        for (int a = left; a >= 0; --a) {
-          e[v] = a;
-          mon(v + 1, left - a);
-        }
-      };
-      mon(0, N);
-      long L = modp::length(Cz, F);
-      if (L == prev) return L;
-      prev = L;
-    }
-    throw modp::Retry("origin is not an isolated point");
+    return local_length_at_origin(Cz, Cl);
   }
   MPoly sat = MPoly::var(Cz, 0);
   if (h) sat = sat * *h;
@@ -173,10 +183,14 @@ long local_mult(const CtxPtr& Cz, const std::vector<MPoly>& G, const MPoly* h, i
   auto Z = Cl;
   Z.push_back(MPoly::var(Cz, 1));
   const long tot = modp::length(Cz, Z);
-  if (tot < 0) throw modp::Retry("hyperplane section is not zero-dimensional");
-  const long off = modp::length_off(Cz, Z, MPoly::var(Cz, 0));
-  if (off < 0) throw modp::Retry("hyperplane section is not zero-dimensional");
-  return tot - off;
+  if (tot >= 0) {
+    const long off = modp::length_off(Cz, Z, MPoly::var(Cz, 0));
+    if (off < 0) throw modp::Retry("hyperplane section is not zero-dimensional");
+    return tot - off;
+  }
+  // Components of larger dimension away from the origin (Y not equidimensional): the
+  // length of the curve germ's section at the origin only.
+  return local_length_at_origin(Cz, Z);
 }
 
 long multiplicity_run(const Ideal& X, const Ideal& Y, ulong p) {

@@ -142,10 +142,13 @@ def _pullback_ideal(W, Fp):
 
 
 def _chi(V, trials=2):
+    """chi(V(V)) for an affine ideal: Aluffi's formula when V(V) is a hypersurface (no
+    stratification), else from a Whitney stratification (helmer.euler_characteristic)."""
+    from . import euler_characteristic  # the package-level dispatcher
+
     if V.is_unit():
         return 0
-    D = _h.chern_classes(_h.whitney_stratify(V), trials=trials)
-    return sum(sum(v) for v in D["euler"].values())
+    return euler_characteristic(V, trials=trials)
 
 
 def _random_affine_forms(ring, k, rng):
@@ -245,20 +248,27 @@ def _push_to_line(V, f, T, trials):
         add(J)
         return _line_values(V, f, T, cands, trials)
     gens = [_h.Poly(R, str(g)) for g in V.groebner_basis()]
+
+    def fresh(base):  # a name clashing with no source coordinate
+        while base in xs:
+            base += "_"
+        return base
+
+    u0, sv, vv = fresh("helmer_u0"), fresh("helmer_s"), fresh("helmer_v")
     for i, xi in enumerate(xs):
-        names = ["helmer_u0"] + [x for x in xs if x != xi] + [svar, "helmer_v"]
+        names = [u0] + [x for x in xs if x != xi] + [sv, vv]
         Rc = _h.Ring(names)
-        v = _h.Poly(Rc, "helmer_v")
+        v = _h.Poly(Rc, vv)
         images = [v if x == xi else _h.Poly(Rc, x) * v for x in xs]
         G = [g.compose(images) for g in gens]
-        G.append(_h.Poly(Rc, svar) - f.compose(images))
-        G.append(_h.Poly(Rc, "helmer_u0") * v - _h.Poly(Rc, "1"))
-        closure = _h.eliminate(_h.Ideal(Rc, G), ["helmer_v"])
+        G.append(_h.Poly(Rc, sv) - f.compose(images))
+        G.append(_h.Poly(Rc, u0) * v - _h.Poly(Rc, "1"))
+        closure = _h.eliminate(_h.Ideal(Rc, G), [vv])
         Ri = _h.Ring(names[:-1])
         down = [_h.Poly(Ri, x) for x in names[:-1]] + [_h.Poly(Ri, "0")]
         Gi = _h.Ideal(Ri, [_h.Poly(Rc, str(g)).compose(down) for g in closure.groebner_basis()])
-        U = _h.intersect(Gi, _h.Ideal(Ri, ["helmer_u0"]))
-        s_i = _h.Poly(Ri, svar)
+        U = _h.intersect(Gi, _h.Ideal(Ri, [u0]))
+        s_i = _h.Poly(Ri, sv)
         for d, L in _h.whitney_stratify(U).items():
             for P in L:
                 add(_h.critical_values([s_i], P, zero))

@@ -98,7 +98,7 @@ long binom_neg(int r, int m) {
   if (m == 0) return 1;
   if (r == 0) return 0;
   long b = 1;  // C(r + m - 1, m)
-  for (int k = 1; k <= m; ++k) b = b * (r + m - k) / k;
+  for (int k = 1; k <= m; ++k) b = detail::ck_mul(b, r + m - k) / k;
   return (m % 2 ? -1 : 1) * b;
 }
 
@@ -110,7 +110,7 @@ std::vector<long> classes_from_sections(const std::vector<long>& s) {
   std::vector<long> a(N + 1, 0);
   for (int r = N; r >= 0; --r) {
     long v = s[r];
-    for (int k = r + 1; k <= N; ++k) v -= a[k] * binom_neg(r, k - r);
+    for (int k = r + 1; k <= N; ++k) v = detail::ck_add(v, -detail::ck_mul(a[k], binom_neg(r, k - r)));
     a[r] = v;
   }
   return a;

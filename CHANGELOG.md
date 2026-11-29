@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+* Fixes from an external review, each reproduced first and now a regression test:
+  `segre_class` on a Y with components of several dimensions (Fulton, Lemma 4.2: split into
+  components with their multiplicities); `multiplicity` on such Y; local lengths no longer stop
+  at 64 (x^65 was reported non-isolated), using a doubling search on (z_i^N) with an
+  isolatedness test; pushforwards to a line whose coordinate shares a source name; repeated
+  variable names are rejected; degree and class arithmetic is overflow-checked.
+* Segre classes parametrise linear sections instead of adding linear equations, and skip
+  projective degrees that vanish for dimension reasons; Aluffi's formula uses the squarefree
+  part. Euler integrals and pushforwards of constructible functions compute χ by Aluffi's
+  formula for hypersurfaces.
 * Polar degrees of projective varieties, dual varieties (dimension, degree, defect), and
   Euclidean distance and maximum likelihood degrees, all as critical-point counts modulo random
   primes: `projective_polar_degrees`, `dual_variety_degree`, `generic_ed_degree`, `ed_degree`,

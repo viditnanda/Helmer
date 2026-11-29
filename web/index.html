@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Helmer: Whitney Stratifications · Vidit Nanda</title>
-<meta name="description" content="Helmer computes Whitney stratifications of complex and real algebraic varieties and of polynomial maps, from their equations. C++ with Python bindings and a command-line program; no Macaulay2 needed.">
+<title>Helmer: the Computational Intersection Theory Software · Vidit Nanda</title>
+<meta name="description" content="Helmer computes the geometry of algebraic varieties and maps from their equations: Whitney stratifications, multiplicities, Euler obstructions, CSM, Segre and Milnor classes, constructible functions, Milnor and Lê numbers, and ED and ML degrees. C++ with Python bindings.">
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 /* as on the Perseus page: tables of functions and timings */
@@ -34,7 +34,7 @@
     <div class="hero__title">
       <div>
         <h1>Helmer</h1>
-        <p class="hero__lede">Whitney stratifications of complex and real algebraic varieties, and of polynomial maps, from their equations. A C++ library with Python bindings and a command-line program, needing no Macaulay2.</p>
+        <p class="hero__lede">The computational intersection theory software. From the equations of a variety or a map: Whitney stratifications, multiplicities and local invariants, characteristic and Segre classes, constructible functions, and the algebraic degrees of optimisation problems. A C++ library with Python bindings.</p>
       </div>
       <nav class="hero__meta hero__jump" aria-label="Jump to"><a href="#get">version 2.0.0</a> · <a href="https://github.com/viditnanda/Helmer">GitHub</a> · <a href="#start">examples</a> · <a href="#cite">GPL licence</a></nav>
     </div>
@@ -64,16 +64,29 @@
     <section id="what" aria-labelledby="what-h">
       <h2 id="what-h">What it computes</h2>
       <div class="prose">
-<div class="callout">Helmer is named in memory of <b>Martin Helmer</b>. It reimplements his Macaulay2 package <a href="http://martin-helmer.com/Software/WhitStrat/WhitneyStratifications.m2">WhitneyStratifications</a> so that it runs wherever C++ or Python runs.</div>
-<p>A <b>Whitney stratification</b> of an algebraic variety X partitions it into smooth pieces, the strata, that fit together so regularly (Whitney's condition (b)) that the topology of X is locally constant along each stratum. It is the natural input for computing the topology of singular spaces: intersection homology, Morse theory, and the singularities of maps and mechanisms.</p>
-<p>Given polynomial equations with rational coefficients, Helmer returns, for each dimension d, the prime ideals whose zero sets are the closures of the d-dimensional strata. The open strata are differences: the points of V(P) not in any stratum of lower dimension.</p>
+<div class="callout">Helmer is named in memory of <b>Martin Helmer</b>. It began as a reimplementation of his Macaulay2 package <a href="http://martin-helmer.com/Software/WhitStrat/WhitneyStratifications.m2">WhitneyStratifications</a>, and now also covers much of the intersection theory of singular varieties that his other packages (SegreClasses, CharacteristicClasses) opened up.</div>
+<p>Give Helmer polynomial equations with rational coefficients for a variety, or for a polynomial map. It computes:</p>
+<table class="spec">
+  <tr><th>area</th><th>what you get</th></tr>
+  <tr><td>stratifications</td><td>Whitney stratifications of varieties (affine or projective, over ℂ or ℝ) and of maps; minimal stratifications; where a map is not proper</td></tr>
+  <tr><td>local invariants</td><td>multiplicities e<sub>X</sub>(Y) along any subvariety, containment in the singular locus, polar multiplicities, local Euler obstructions</td></tr>
+  <tr><td>characteristic classes</td><td>Chern–Schwartz–MacPherson, Chern–Mather, Chern–Fulton and Milnor classes; Segre classes and projective degrees; Euler characteristics; characteristic cycles</td></tr>
+  <tr><td>Euler calculus</td><td>constructible functions: sums, products, Euler integrals, pushforwards and pullbacks along maps, Euler-obstruction functions, nearby and vanishing cycles</td></tr>
+  <tr><td>singularities</td><td>Milnor and Tjurina numbers at a point; Lê numbers and Milnor-fibre Euler characteristics of non-isolated singularities; Teissier's μ*</td></tr>
+  <tr><td>optimisation and statistics</td><td>polar degrees, dual varieties, Euclidean distance degrees, maximum likelihood degrees</td></tr>
+</table>
+<p>A <b>Whitney stratification</b> partitions a variety into smooth pieces that fit together so regularly that the topology is locally constant along each one. It is where everything else starts:</p>
 <pre class="cmd">import helmer
 
 R  = helmer.Ring("x, y, z")
-WS = helmer.whitney_stratify(helmer.Ideal(R, ["y^2*z - x^2"]))    # the Whitney umbrella
-# {0: [ideal(z, y, x)], 1: [ideal(y, x)], 2: [ideal(y^2*z - x^2)]}</pre>
-<p>The umbrella is singular along the whole z-axis, but the origin is a stratum of its own: Whitney's condition fails there. Over the real numbers the same polynomials give a valid stratification of the real points; some strata may then be empty or of lower dimension.</p>
-<p>For a <b>polynomial map</b> f: X → Y, Helmer stratifies X and Y so that f maps each stratum of X submersively onto a stratum of Y. By Thom's isotopy lemma the fibres of f are then topologically the same over each stratum of Y: the target strata are where the topology of the fibres can change. For the roots of a x<sup>2</sup> + b x + c, these are the discriminant b<sup>2</sup> − 4ac and the hyperplane a = 0, where a root escapes to infinity.</p>
+X  = helmer.Ideal(R, ["y^2*z - x^2"])          # the Whitney umbrella
+helmer.whitney_stratify(X)
+# {0: [ideal(z, y, x)], 1: [ideal(y, x)], 2: [ideal(y^2*z - x^2)]}
+
+helmer.multiplicity(helmer.Ideal(R, ["x", "y"]), X)      # 2: two sheets meet along the z-axis
+helmer.csm_class(X)                                      # [1, 2, 3, 0]: its CSM class; χ = 1
+helmer.ed_degree(X)                                      # 7: critical points of the distance to a general point</pre>
+<p>The umbrella is singular along the whole z-axis, but the origin is a stratum of its own: Whitney's condition fails there. For a <b>polynomial map</b> f: X → Y, Helmer stratifies X and Y so that, by Thom's isotopy lemma, the fibres of f are topologically the same over each stratum of Y. For the roots of a x<sup>2</sup> + b x + c, the target strata are the discriminant b<sup>2</sup> − 4ac and the hyperplane a = 0, where a root escapes to infinity.</p>
       </div>
     </section>
 
@@ -108,7 +121,7 @@ Whitney stratification in C^3 with coordinates x, y, z (0.00 s)
 
 $ helmer --projective --vars x,y,z,w "x*y*z + x*y*w + x*z*w + y*z*w"   # the Cayley cubic: four nodes
 $ helmer --json "x^2 + y^2 + z^2 - 1" "x*y"                               # several equations</pre>
-<p>The <a href="https://github.com/viditnanda/Helmer/tree/main/examples"><code>examples/</code></a> directory has six short Python scripts and a C++ program:</p>
+<p>The best way in is the <a href="https://github.com/viditnanda/Helmer/tree/main/examples"><code>examples/</code></a> directory: eleven short Python scripts, each runnable as it is and commented as a tutorial, and a C++ program. Start with 01; after that each script stands on its own.</p>
 <table class="spec">
   <tr><th>example</th><th>shows</th></tr>
   <tr><td>01 first stratification</td><td>rings and ideals; reading a stratification; curves, surfaces, several equations, projective varieties</td></tr>
@@ -117,6 +130,11 @@ $ helmer --json "x^2 + y^2 + z^2 - 1" "x*y"                               # seve
   <tr><td>04 certified</td><td>polynomial identities that prove where the critical values of a function lie</td></tr>
   <tr><td>05 linkages</td><td>the singular configurations of four-bar linkages</td></tr>
   <tr><td>06 conormal or polar</td><td>the two algorithms side by side</td></tr>
+  <tr><td>07 local invariants</td><td>multiplicities, containment in the singular locus, polar sequences, Euler obstructions; minimal stratifications</td></tr>
+  <tr><td>08 characteristic classes</td><td>CSM and Euler characteristics by two routes; per-stratum Chern–Mather classes; Segre, Chern–Fulton and Milnor classes</td></tr>
+  <tr><td>09 constructible functions</td><td>indicators, Euler integrals, Euler-obstruction functions, pushforward along a map, nearby cycles</td></tr>
+  <tr><td>10 singularities</td><td>Milnor and Tjurina numbers at a point, Lê numbers, Milnor fibres, μ*</td></tr>
+  <tr><td>11 optimisation and statistics</td><td>ED degrees (circle, ellipse, Eckart–Young), polar degrees, dual varieties, ML degrees</td></tr>
   <tr><td>cpp/stratify.cpp</td><td>the C++ interface</td></tr>
 </table>
 <p>For example, a planar four-bar linkage whose lengths satisfy a + b = c + d has a configuration space with one singular point, where the bars line up and the mechanism can change mode:</p>
@@ -129,17 +147,36 @@ helmer.whitney_stratify(I)[0]       # [ideal(y2, x2 - 4, y1, x1 - 1)]</pre>
     <section id="api" aria-labelledby="api-h">
       <h2 id="api-h">What is available</h2>
       <div class="prose">
+<p>The Python functions, with their nearest counterparts elsewhere. The full reference, with every option, is <a href="https://github.com/viditnanda/Helmer/blob/main/docs/API.md">docs/API.md</a>.</p>
 <table class="spec">
-  <tr><th>Helmer</th><th>Macaulay2 (WhitneyStratifications)</th><th></th></tr>
-  <tr><td><code>whitney_stratify(I)</code></td><td><code>whitneyStratify(I, AssocPrimes=&gt;false)</code></td><td>the conormal algorithm (default)</td></tr>
-  <tr><td><code>whitney_stratify(I, method="polar")</code></td><td><code>whitneyStratifyPol(I)</code></td><td>polar varieties: randomised, non-minimal</td></tr>
-  <tr><td><code>map_stratify(F, X, Y)</code></td><td><code>mapStratify(F, X, Y)</code></td><td>maps, for Thom's isotopy lemma</td></tr>
-  <tr><td><code>non_proper_set(F, X, Y)</code></td><td><code>nonProperSet</code></td><td>where a map is not proper (Jelonek)</td></tr>
-  <tr><td><code>conormal(I)</code>, <code>polar_varieties(I)</code></td><td><code>conormal</code>, <code>polarVars</code></td><td></td></tr>
-  <tr><td><code>minimal_primes</code>, <code>eliminate</code>, <code>saturate</code>, <code>intersect</code>, Gröbner bases, dimension</td><td><code>decompose</code>, … (Macaulay2 itself)</td><td>implemented in Helmer</td></tr>
-  <tr><td><code>certify_membership</code>, <code>eliminate_certified</code>, <code>verify_membership</code></td><td></td><td>new: certified membership and elimination</td></tr>
+  <tr><th>Helmer</th><th>counterpart</th><th></th></tr>
+  <tr><td colspan="3"><b>Stratifications</b></td></tr>
+  <tr><td><code>whitney_stratify(I)</code></td><td>M2 <code>whitneyStratify</code></td><td>conormal algorithm (default); <code>method="polar"</code> for <code>whitneyStratifyPol</code>; <code>minimal=True</code></td></tr>
+  <tr><td><code>min_coarsen(S)</code></td><td>M2 <code>minCoarsenWS</code></td><td>minimal Whitney stratification (Teissier's criterion)</td></tr>
+  <tr><td><code>whitney_filtration(I)</code></td><td></td><td>the closed filtration, avoiding prime decomposition where it can</td></tr>
+  <tr><td><code>map_stratify(F, X, Y)</code>, <code>non_proper_set</code></td><td>M2 <code>mapStratify</code>, <code>nonProperSet</code></td><td>maps, for Thom's isotopy lemma</td></tr>
+  <tr><td colspan="3"><b>Local invariants</b> (at a general point of V(X) ⊆ V(Y))</td></tr>
+  <tr><td><code>multiplicity</code>, <code>contained</code>, <code>in_singular_locus</code></td><td>M2 SegreClasses</td><td>e<sub>X</sub>(Y) for any X, not only strata</td></tr>
+  <tr><td><code>polar_sequence</code>, <code>euler_obstruction</code></td><td>M2 <code>eulerObsMatrix</code></td><td>Lê–Teissier formula</td></tr>
+  <tr><td colspan="3"><b>Characteristic classes and intersection theory</b> (degrees by dimension in A<sub>*</sub>(ℙ<sup>N</sup>))</td></tr>
+  <tr><td><code>csm_class</code>, <code>euler_characteristic</code></td><td>M2 <code>CSM</code>, <code>Euler</code></td><td>Aluffi's formula for hypersurfaces, otherwise via a stratification; affine or projective</td></tr>
+  <tr><td><code>chern_classes(S)</code>, <code>cc_multiplicities</code></td><td>M2 <code>multCC</code></td><td>per stratum: χ, CSM, Chern–Mather, characteristic cycle</td></tr>
+  <tr><td><code>segre_class</code>, <code>projective_degrees</code></td><td>M2 <code>segre</code>, <code>projectiveDegrees</code></td><td>s(X, Y) for X ⊆ Y ⊆ ℙ<sup>N</sup></td></tr>
+  <tr><td><code>chern_fulton_class</code>, <code>milnor_class</code></td><td>M2 <code>Chern</code></td><td>the Milnor class is Σ μ<sub>p</sub>[p] for isolated singularities</td></tr>
+  <tr><td colspan="3"><b>Euler calculus</b></td></tr>
+  <tr><td><code>indicator</code>, <code>euler_obstruction_function</code>, <code>ConstructibleFunction</code></td><td></td><td><code>+</code>, <code>*</code>, <code>.integral()</code>, <code>.push(F, …)</code>, <code>.pull</code>, <code>.characteristic_cycle()</code></td></tr>
+  <tr><td><code>nearby_cycles</code>, <code>vanishing_cycles</code></td><td></td><td>ψ<sub>f</sub>(1) and φ<sub>f</sub>(1): Euler characteristics of Milnor fibres</td></tr>
+  <tr><td colspan="3"><b>Singularities</b></td></tr>
+  <tr><td><code>milnor_number</code>, <code>tjurina_number</code></td><td>Singular <code>milnor</code>, <code>tjurina</code></td><td>at a rational point</td></tr>
+  <tr><td><code>le_numbers</code>, <code>milnor_fibre_euler_characteristic</code>, <code>sectional_milnor_numbers</code></td><td></td><td>non-isolated singularities (Massey); Teissier's μ*</td></tr>
+  <tr><td colspan="3"><b>Optimisation and statistics</b></td></tr>
+  <tr><td><code>projective_polar_degrees</code>, <code>dual_variety_degree</code></td><td>M2 <code>dualVariety</code> (degree)</td><td>dimension, degree and defect of the dual</td></tr>
+  <tr><td><code>ed_degree</code>, <code>generic_ed_degree</code>, <code>ml_degree</code></td><td></td><td>two routes each: Lagrange multipliers, or Euler obstructions</td></tr>
+  <tr><td colspan="3"><b>Algebra</b></td></tr>
+  <tr><td><code>minimal_primes</code>, <code>eliminate</code>, <code>saturate</code>, <code>intersect</code>, Gröbner bases, dimension</td><td>Macaulay2 itself</td><td>implemented in Helmer</td></tr>
+  <tr><td><code>certify_membership</code>, <code>eliminate_certified</code>, <code>verify_membership</code></td><td></td><td>certified membership and elimination</td></tr>
 </table>
-<p>Projective varieties are handled with <code>projective=True</code>. Not yet ported: minimisation of stratifications (<code>minCoarsenWS</code>), the polar route for maps, and the Euler-obstruction and characteristic-cycle functions, which rest on Segre classes. The full reference is <a href="https://github.com/viditnanda/Helmer/blob/main/docs/API.md">docs/API.md</a>.</p>
+<p>Projective input is homogeneous, with <code>projective=True</code> where a function takes both. Not yet available: products of projective spaces and toric ambient spaces, and the polar route for maps.</p>
       </div>
     </section>
 
@@ -153,14 +190,16 @@ helmer.whitney_stratify(I)[0]       # [ideal(y2, x2 - 4, y1, x1 - 1)]</pre>
   <li><b>Conormal varieties</b>, where the time goes in Macaulay2, which saturates by the whole ideal of minors of the Jacobian. Helmer saturates by a single affine linear form vanishing on the singular locus when there is one (a "hyperplane chart", in one Gröbner basis by Bayer's trick), and otherwise by a single sparse minor. Both are exact for prime input.</li>
   <li><b>Free directions.</b> When the equations are invariant under translation in some directions, as equations in the differences of the joint coordinates of a mechanism are, Helmer stratifies a slice and pulls the strata back.</li>
 </ul>
+<p>The invariants beyond stratification are computed over finite fields. A <b>local invariant</b> along V(X) is read at a general point found as a root of an eliminant on a random slice, by cutting down to a curve germ there and taking lengths; the length at an isolated point is found by doubling N in the colength of I + (z<sub>1</sub><sup>N</sup>, …, z<sub>s</sub><sup>N</sup>), which Nakayama's lemma certifies once it stops growing. <b>Global invariants</b> (Segre classes, polar degrees, ED and ML degrees) are numbers of points of zero-dimensional schemes, written to keep degrees low: linear sections are parametrised, rank conditions use kernel coordinates or Lagrange multipliers rather than minors, and singular loci are removed by saturating with one general element rather than computed. CSM classes of hypersurfaces use Aluffi's formula, which needs one Segre class and no stratification.</p>
       </div>
     </section>
 
     <section id="trust" aria-labelledby="trust-h">
       <h2 id="trust-h">What is exact, and what is certified</h2>
       <div class="prose">
-<p>The only randomised step is the modular lifting of Gröbner bases over Q, as in msolve and in Macaulay2's modular methods: a wrong answer would need a reconstruction that a fresh prime confirms and that contains the input ideal. Minimal primes are certified prime, and the conormal saturations are exact. The polar route also uses random projections, by design.</p>
-<p>Ideal membership and elimination can be <b>certified</b>: <code>eliminate_certified</code> returns, for each generator P of an elimination ideal, cofactors with P = Σ c<sub>j</sub> g<sub>j</sub>, checked exactly over Q. For the critical values of a function, this proves that every critical value is a root of P, even when the critical points are not isolated.</p>
+<p><b>Stratifications.</b> The only randomised step is the modular lifting of Gröbner bases over ℚ, as in msolve and in Macaulay2's modular methods: a wrong answer would need a reconstruction that a fresh prime confirms and that contains the input ideal. Minimal primes are certified prime, and the conormal saturations are exact. The polar route also uses random projections, by design.</p>
+<p><b>Invariants.</b> Local and global invariants are Monte Carlo: each is computed modulo random 31-bit primes with random choices, and returned when two runs agree (<code>trials=2</code>; raise it for more confidence). Every function documents what it needs of its input (prime, radical, pure-dimensional, homogeneous). Many invariants have two independent routes, and the test suite checks that they agree: CSM classes by Aluffi's formula and by stratification, ED and ML degrees by Lagrange multipliers and by Euler obstructions, Milnor numbers by local lengths and by Lê numbers.</p>
+<p><b>Certificates.</b> Ideal membership and elimination can be certified: <code>eliminate_certified</code> returns, for each generator P of an elimination ideal, cofactors with P = Σ c<sub>j</sub> g<sub>j</sub>, checked exactly over ℚ. For the critical values of a function, this proves that every critical value is a root of P.</p>
       </div>
     </section>
 
@@ -177,7 +216,22 @@ helmer.whitney_stratify(I)[0]       # [ideal(y2, x2 - 4, y1, x1 - 1)]</pre>
   <tr><td>a Feynman-integral map (package documentation)</td><td>1.38 s</td><td>0.07 s</td></tr>
 </table>
 <p class="muted">Wall clock on the same 2-core machine; Macaulay2 1.22 with WhitneyStratifications 2.23 on its conormal route, Helmer from Python. The Briançon–Speder family x<sup>5</sup> + y<sup>7</sup>z + z<sup>15</sup> + t·xy<sup>6</sup>, μ-constant but not Whitney-equisingular, takes 35 s.</p>
-<p>The test suite compares Helmer with Macaulay2 on the package's documentation examples, the Helmer–Mohr benchmarks and a range of singular curves, surfaces and projective hypersurfaces: the same strata in every case. It also checks the polar route against the minimal stratifications, the hyperplane charts against the exact saturation, the free directions against the direct computation, and the certificates.</p>
+<p>Characteristic classes, by Aluffi's formula and by a stratification (same machine, same answers):</p>
+<table class="spec">
+  <tr><th>example</th><th>stratification</th><th>Segre classes</th></tr>
+  <tr><td>CSM class of the 3×3 determinantal cubic in ℙ<sup>8</sup></td><td>27 s</td><td>0.01 s</td></tr>
+  <tr><td>CSM class of the Briançon–Speder hypersurface in ℂ<sup>4</sup></td><td>125 s</td><td>0.7 s</td></tr>
+  <tr><td>Chern–Fulton = CSM class of ℙ<sup>2</sup> × ℙ<sup>2</sup> ⊂ ℙ<sup>8</sup></td><td>21 s</td><td>0.02 s</td></tr>
+</table>
+<p>Against other systems, on the same machine:</p>
+<table class="spec">
+  <tr><th>example</th><th>other</th><th>Helmer</th></tr>
+  <tr><td>ML degree of 4×4 matrices of rank ≤ 3 (191)</td><td>Macaulay2, one run: 46 s</td><td>15 s for two agreeing runs</td></tr>
+  <tr><td>μ and τ of x<sup>8</sup> + y<sup>9</sup> + z<sup>10</sup> + w<sup>11</sup> + x<sup>2</sup>y<sup>2</sup>z<sup>2</sup>w<sup>2</sup> (3884, 2912)</td><td>Singular: 16 ms</td><td>7 ms</td></tr>
+  <tr><td>μ of a 3-variable germ with many higher-order terms (207)</td><td>Singular: no answer in 300 s</td><td>8.7 s</td></tr>
+</table>
+<p class="muted">Macaulay2 1.22 on the same Lagrange system with one saturation; Singular 4.3 <code>milnor</code> and <code>tjurina</code> over ℚ in local orderings, times including about 8 ms of start-up. A systematic comparison with Macaulay2, Singular and HomotopyContinuation.jl is in preparation.</p>
+<p>The test suite compares Helmer with Macaulay2 on the package's documentation examples, the Helmer–Mohr benchmarks and a range of singular curves, surfaces and projective hypersurfaces: the same strata in every case. It also checks the polar route against the minimal stratifications, the hyperplane charts against the exact saturation, the free directions against the direct computation, and the certificates; and every invariant against closed forms (classical Milnor numbers, Segre classes of curves and complete intersections, ML degrees of statistical models, ED degrees of determinantal varieties) and against its second route.</p>
       </div>
     </section>
 
@@ -186,10 +240,11 @@ helmer.whitney_stratify(I)[0]       # [ideal(y2, x2 - 4, y1, x1 - 1)]</pre>
       <div class="prose">
 <p>Helmer is released under the GNU General Public License, version 3 or later (msolve is GPL, FLINT LGPL). The software comes with no warranty.</p>
 <p>If Helmer helps your research, please cite the software and the papers behind it:</p>
-<p class="cite">Vidit Nanda. Helmer: Whitney stratifications of algebraic varieties and maps, version 1.0.0, 2026. <a href="https://doi.org/10.5281/zenodo.24531435">doi:10.5281/zenodo.24531435</a>.</p>
+<p class="cite">Vidit Nanda. Helmer: the Computational Intersection Theory Software, version 2.0.0, 2026. <a href="https://doi.org/10.5281/zenodo.24531435">doi:10.5281/zenodo.24531435</a>.</p>
 <p class="cite">Martin Helmer and Vidit Nanda. Conormal Spaces and Whitney Stratifications. <i>Foundations of Computational Mathematics</i>, 2022; correction 2023. <a href="https://arxiv.org/abs/2106.14555">arXiv:2106.14555</a>.</p>
 <p class="cite">Martin Helmer, Anton Leykin and Vidit Nanda. Effective Whitney Stratification of Real Algebraic Varieties. <i>Mathematics of Computation</i>, 2025. <a href="https://arxiv.org/abs/2307.05427">arXiv:2307.05427</a>.</p>
 <p class="cite">Martin Helmer and Rafael Mohr. Faster Computation of Whitney Stratifications and their Minimization. <a href="https://arxiv.org/abs/2406.17122">arXiv:2406.17122</a>.</p>
+<p>The README lists the references for each invariant (Aluffi, Harris–Helmer, Lê–Teissier, Massey, Seade–Tibăr–Verjovsky, Draisma–Horobeţ–Ottaviani–Sturmfels–Thomas, Huh, and others).</p>
       </div>
     </section>
 

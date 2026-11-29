@@ -89,8 +89,8 @@ C++: `helmer/multiplicity.hpp` (`min_coarsen`, `multiplicity`, `polar_sequence`,
 ## Euler obstructions, characteristic cycles and Chern classes
 
 ```python
-euler_characteristic(ideal, projective=False) -> int
-csm_class(ideal, projective=False) -> [a_0, ..., a_N]
+euler_characteristic(ideal, projective=False, method="auto") -> int
+csm_class(ideal, projective=False, method="auto") -> [a_0, ..., a_N]   # "auto" | "segre" | "strata"
 chern_classes(strata, projective=False, trials=2, log=None) -> dict
 euler_obstruction_matrix(strata, projective=False) -> (labels, M)
 cc_multiplicities(strata, projective=False) -> {dim: [int, ...]}
@@ -144,6 +144,8 @@ raises `NotImplementedError` where the Jelonek flag cannot control the fibres. S
 ## Lê numbers, Milnor fibres and nearby cycles
 
 ```python
+milnor_number(f, point=None) -> int                  # dim O_a/(df) at a rational point (default 0)
+tjurina_number(f, point=None) -> int                 # dim O_a/(f - f(a), df)
 le_numbers(f, X) -> [int, ...]                      # Massey's lambda^0..lambda^s at a general point of V(X)
 milnor_fibre_euler_characteristic(f, X) -> int       # 1 + sum (-1)^(n-k) lambda^k
 sectional_milnor_numbers(f, X) -> [int, ...]         # mu^(0..n+1); -1 where not isolated

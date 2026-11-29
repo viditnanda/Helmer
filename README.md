@@ -65,7 +65,8 @@ On other systems, install FLINT from your package manager and build msolve from
 
 ## Getting started
 
-[`examples/`](examples) has six short Python scripts, each runnable as it is, and a C++ program:
+[`examples/`](examples) has eleven short Python scripts, each runnable as it is and commented as a
+tutorial, and a C++ program. Start with 01; after that each stands on its own.
 
 | | shows |
 |---|---|
@@ -75,6 +76,11 @@ On other systems, install FLINT from your package manager and build msolve from
 | [04_certified.py](examples/04_certified.py) | certified elimination: polynomial identities that prove where the critical values of a function lie |
 | [05_linkages.py](examples/05_linkages.py) | singular configurations of four-bar linkages; free translation directions |
 | [06_conormal_or_polar.py](examples/06_conormal_or_polar.py) | the two algorithms, side by side |
+| [07_local_invariants.py](examples/07_local_invariants.py) | multiplicities, containment in the singular locus, polar sequences, Euler obstructions; minimal stratifications |
+| [08_characteristic_classes.py](examples/08_characteristic_classes.py) | CSM classes and Euler characteristics by two routes; Chern–Mather classes per stratum; Segre, Chern–Fulton and Milnor classes |
+| [09_constructible_functions.py](examples/09_constructible_functions.py) | indicators, Euler integrals, Euler-obstruction functions, pushforward along a map, nearby cycles |
+| [10_singularities.py](examples/10_singularities.py) | Milnor and Tjurina numbers at a point, Lê numbers, Milnor fibres, μ* |
+| [11_optimisation_and_statistics.py](examples/11_optimisation_and_statistics.py) | ED degrees (circle, ellipse, Eckart–Young), polar degrees, dual varieties, ML degrees |
 | [cpp/stratify.cpp](examples/cpp/stratify.cpp) | the C++ API (`cmake -DHELMER_EXAMPLES=ON`) |
 
 The functions are documented in [docs/API.md](docs/API.md).

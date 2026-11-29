@@ -1,16 +1,16 @@
 cff-version: 1.2.0
 message: "If Helmer helps your research, please cite the software as below, and the papers behind its algorithms."
 title: "Helmer: Whitney stratifications of algebraic varieties and maps"
-version: 1.0.0
+version: 2.0.0
 doi: 10.5281/zenodo.24531435
-date-released: 2026-11-25
+date-released: 2026-11-29
 license: GPL-3.0-or-later
 authors:
   - family-names: Nanda
     given-names: Vidit
 repository-code: "https://github.com/viditnanda/Helmer"
 url: "https://people.maths.ox.ac.uk/nanda/helmer/"
-keywords: ["Whitney stratification", "conormal variety", "algebraic geometry", "singularities"]
+keywords: ["Whitney stratification", "conormal variety", "algebraic geometry", "singularities", "intersection theory", "characteristic classes", "Segre classes", "Euler obstruction"]
 references:
   - type: article
     title: "Conormal spaces and Whitney stratifications"

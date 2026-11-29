@@ -34,7 +34,7 @@ __all__ = ["Ring", "Poly", "Ideal", "minimal_primes", "eliminate", "saturate",
            "csm_class_inclusion_exclusion",
            "projective_polar_degrees", "ed_degree", "ml_degree", "dual_variety_degree",
            "generic_ed_degree"]
-__version__ = "1.0.0"
+__version__ = "2.0.0"
 
 
 def _strata(ideal, projective):

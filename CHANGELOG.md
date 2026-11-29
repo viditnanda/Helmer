@@ -1,6 +1,10 @@
 # Changes
 
-## Unreleased
+## 2.0.0 (2026-11-29)
+
+Helmer is now a library for the geometry of singular varieties, not only their Whitney
+stratifications. The 1.0 functions keep their signatures and answers (repeated variable names in a
+ring are now rejected); everything below is new or faster.
 
 * Second review: `NotIsolated` is a distinct exception (a Retry is no longer read as
   non-isolatedness), and the local-length search has no length cap; staircases are counted by

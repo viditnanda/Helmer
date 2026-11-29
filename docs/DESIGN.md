@@ -1,4 +1,4 @@
-# Helmer 2.0 design
+# Helmer 3.0 design
 
 Status: draft for discussion. Nothing here is implemented yet.
 
@@ -19,7 +19,7 @@ say so. This document fixes what goes in and what comes out.
    `projective=` flag disappears from the new API.
 3. **Coefficients are ℚ.** Number fields are deferred. Galois orbits (for example the 35
    Briançon–Speder points) stay as zero-dimensional primes over ℚ.
-4. **The release is 2.0.** The present functional API stays available, marked legacy, and is
+4. **The release is 3.0.** (2.0 shipped the functional API as it stood.) The functional API stays available, marked legacy, and is
    implemented on top of the new objects.
 
 ## Inputs
@@ -118,7 +118,7 @@ PR #22.
   for few generators and to the stratification for many.
 
 - Product and toric ambients (`CharacteristicClasses` supports them). They need multigraded
-  slicing. This is worth doing after 2.0.
+  slicing. This is worth doing after 3.0.
 - `tangentCone` and local standard bases. msolve has no local orderings.
 - Chow forms and Hurwitz forms as equations. Their degrees are polar degrees, which Helmer
   already has.

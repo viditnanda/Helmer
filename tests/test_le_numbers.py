@@ -86,3 +86,25 @@ def test_high_milnor_numbers_are_isolated(k):
     # the local length used to stop after 64 steps and report x^65 as non-isolated
     R = helmer.Ring("x")
     assert helmer.sectional_milnor_numbers(helmer.Poly(R, f"x^{k}"), helmer.Ideal(R, ["x"])) == [1, k - 1]
+
+
+@pytest.mark.parametrize("ring,f,mu,tau", [
+    ("x,y", "x^5+y^5+x^2*y^2", 11, 10),       # not quasi-homogeneous: mu > tau
+    ("x,y", "x^4+y^5+x^2*y^3", 12, 11),
+    ("x,y,z", "x^4+y^5+z^6+x^2*y^2*z", 60, 51),
+    ("x,y", "x^200+y^300", 59501, 59501),
+])
+def test_milnor_and_tjurina_numbers(ring, f, mu, tau):
+    R = helmer.Ring(ring)
+    P = helmer.Poly(R, f)
+    assert helmer.milnor_number(P) == mu
+    assert helmer.tjurina_number(P) == tau
+
+
+def test_milnor_number_at_a_point_and_failures():
+    R = helmer.Ring("x,y")
+    # the A_2 point of y^2 = (x - 1)^3 at (1, 0), and a smooth point
+    assert helmer.milnor_number(helmer.Poly(R, "y^2-(x-1)^3"), [1, 0]) == 2
+    assert helmer.milnor_number(helmer.Poly(R, "y^2-(x-1)^3"), [2, 1]) == 0
+    with pytest.raises(ValueError):
+        helmer.milnor_number(helmer.Poly(helmer.Ring("x,y,z"), "x*y"))

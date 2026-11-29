@@ -4,8 +4,8 @@ build-backend = "scikit_build_core.build"
 
 [project]
 name = "helmer-strat"   # the import name is helmer; "helmer" on PyPI belongs to another project
-version = "1.0.0"
-description = "Whitney stratifications of real and complex algebraic varieties and maps (C++ core, Python bindings)"
+version = "2.0.0"
+description = "Whitney stratifications, characteristic classes, Segre classes, Euler obstructions and local invariants of singular algebraic varieties and maps (C++ core, Python bindings)"
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "GPL-3.0-or-later" }

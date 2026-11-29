@@ -1,7 +1,25 @@
 # Changes
 
-## Unreleased
+## 2.0.0 (2026-11-29)
 
+Helmer is now a library for the geometry of singular varieties, not only their Whitney
+stratifications. The 1.0 functions keep their signatures and answers (repeated variable names in a
+ring are now rejected); everything below is new or faster.
+
+* `milnor_number(f, point)` and `tjurina_number(f, point)`: local lengths at a rational point
+  by the doubling search, with no global critical locus and no local standard basis. Against
+  Singular's `milnor`/`tjurina` (local orderings, ℚ): about the same on easy germs (1–7 ms for
+  both numbers, two primes each), and seconds where Singular did not finish in 300 s on germs
+  with many higher-order terms. The global isolatedness test in local lengths now runs only if
+  the search has not stopped by N = 4 s max deg, which also speeds up the test suite.
+* Second review: `NotIsolated` is a distinct exception (a Retry is no longer read as
+  non-isolatedness), and the local-length search has no length cap; staircases are counted by
+  slicing in the last variable (recursion depth = number of variables, not degree: x^5000 and
+  x^200 + y^300, μ = 59501, now run); the dual of ℙᴺ is (−1, 0).
+* Global polar degrees in kernel coordinates (μ · JR · B = 0) instead of maximal minors:
+  11× faster on ℙ² × ℙ³ ⊂ ℙ¹¹ and on G(2, 5), same answers.
+* `ed_degree` and `ml_degree` gain `method="euler"`: Maxim–Rodriguez–Wang and
+  Budur–Wang / Rodriguez–Wang via Euler obstructions, tested against the Lagrange route.
 * Fixes from an external review, each reproduced first and now a regression test:
   `segre_class` on a Y with components of several dimensions (Fulton, Lemma 4.2: split into
   components with their multiplicities); `multiplicity` on such Y; local lengths no longer stop

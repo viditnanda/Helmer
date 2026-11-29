@@ -76,3 +76,44 @@ def test_statistical_models():
     X = ideal(R, det)
     assert helmer.ml_degree(X) == 10  # Hoşten–Khetan–Sturmfels
     assert helmer.ed_degree(X) == 3   # Eckart–Young
+
+
+# Competing routes: Lagrange multipliers against Euler obstructions (Maxim–Rodriguez–Wang
+# for ED degrees, Budur–Wang / Rodriguez–Wang for ML degrees), on smooth and singular input.
+
+@pytest.mark.parametrize("ring,f,ed", [
+    ("x,y", "x^2+y^2-1", 2), ("x,y", "y^2-x^3", 4), ("x,y", "y^2-x^3-x^2", 5),
+    ("x,y,z", "y^2-x^2*z", 7), ("x,y,z", "x*y*z-1", 12), ("x,y,z", "z^2-x^3-y^3", 11),
+])
+def test_ed_degree_routes_agree(ring, f, ed):
+    R = Ring(ring)
+    assert helmer.ed_degree(ideal(R, f)) == helmer.ed_degree(ideal(R, f), method="euler") == ed
+
+
+@pytest.mark.parametrize("ring,f,ml", [
+    ("x,y,z", "y^2*z-x^3-x^2*z", 4), ("x,y,z", "y^2*z-x^3", 3),
+    ("x,y,z,w", "x*y*z+x*y*w+x*z*w+y*z*w", 4),   # Cayley's four-nodal cubic
+    ("x,y,z,w", "x^2*z-y^2*w", 3), ("x,y,z,w", "x*w-y*z", 1),
+])
+def test_ml_degree_routes_agree(ring, f, ml):
+    R = Ring(ring)
+    assert helmer.ml_degree(ideal(R, f)) == helmer.ml_degree(ideal(R, f), method="euler") == ml
+
+
+def test_dual_of_projective_space_is_empty():
+    assert helmer.dual_variety_degree(ideal(Ring("x,y,z"), "0")) == (-1, 0)
+
+
+def test_polar_degrees_of_segre_and_grassmannian():
+    R = Ring(",".join(f"x{i}{j}" for i in range(2) for j in range(4)))
+    v = lambda i, j: f"x{i}{j}"
+    X = ideal(R, *[f"{v(0, a)}*{v(1, b)}-{v(0, b)}*{v(1, a)}"
+                   for a, b in itertools.combinations(range(4), 2)])
+    assert helmer.projective_polar_degrees(X) == [0, 0, 4, 6, 4]   # P^1 x P^3: self-dual
+    names = [f"p{a}{b}" for a, b in itertools.combinations(range(5), 2)]
+    P = lambda a, b: f"p{min(a, b)}{max(a, b)}"
+    G = ideal(Ring(",".join(names)),
+              *[f"{P(a, b)}*{P(c, d)}-{P(a, c)}*{P(b, d)}+{P(a, d)}*{P(b, c)}"
+                for a, b, c, d in itertools.combinations(range(5), 4)])
+    assert helmer.projective_polar_degrees(G) == [0, 0, 5, 10, 12, 10, 5]  # G(2,5)
+    assert helmer.dual_variety_degree(G) == (6, 5)

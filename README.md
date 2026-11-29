@@ -1,6 +1,6 @@
 # Helmer
 
-**Whitney stratifications of algebraic varieties and maps, in C++ with Python bindings.**
+**The computational intersection theory software, in C++ with Python bindings: Whitney stratifications, multiplicities, characteristic and Segre classes, and local invariants of algebraic varieties and maps.**
 
 Helmer is a reimplementation of Martin Helmer's Macaulay2 package
 [`WhitneyStratifications`](http://martin-helmer.com/Software/WhitStrat/WhitneyStratifications.m2)

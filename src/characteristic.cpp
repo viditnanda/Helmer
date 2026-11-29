@@ -2,6 +2,8 @@
 
 #include "local_common.hpp"
 
+#include <stdexcept>
+
 namespace helmer {
 
 using detail::agree;
@@ -42,21 +44,9 @@ std::vector<long> global_polar_run(const CtxPtr& C, const std::vector<MPoly>& F)
     gamma[d] = L;
   }
   if (d == 0 || c == 0) return gamma;  // A^n: no critical points
-  std::vector<std::vector<MPoly>> JR(c, std::vector<MPoly>(n, MPoly(C)));
-  for (int a = 0; a < c; ++a)
-    for (auto& g : Zg) {
-      const ulong r = modp::random_elem(p);
-      for (int j = 0; j < n; ++j) JR[a][j] = JR[a][j] + g.derivative(j).scale(r);
-    }
-  std::vector<std::vector<MPoly>> H(c, std::vector<MPoly>(c, MPoly(C)));
-  for (int b = 0; b < c; ++b)
-    for (int j = 0; j < n; ++j) {
-      const ulong r = modp::random_elem(p);
-      for (int a = 0; a < c; ++a) H[a][b] = H[a][b] + JR[a][j].scale(r);
-    }
-  auto hdet = modp::maximal_minors(C, H);
-  if (hdet.empty()) throw modp::Retry("degenerate singular-locus element");
-  const MPoly& h = hdet[0];
+  auto frame = detail::regular_frame(C, Zg, c);
+  const auto& JR = frame.JR;
+  const MPoly& h = frame.h;
   for (int i = 0; i < d; ++i) {
     std::vector<std::vector<MPoly>> M;
     for (int r = 0; r <= i; ++r) {
@@ -108,7 +98,7 @@ long binom_neg(int r, int m) {
   if (m == 0) return 1;
   if (r == 0) return 0;
   long b = 1;  // C(r + m - 1, m)
-  for (int k = 1; k <= m; ++k) b = b * (r + m - k) / k;
+  for (int k = 1; k <= m; ++k) b = detail::ck_mul(b, r + m - k) / k;
   return (m % 2 ? -1 : 1) * b;
 }
 
@@ -120,7 +110,7 @@ std::vector<long> classes_from_sections(const std::vector<long>& s) {
   std::vector<long> a(N + 1, 0);
   for (int r = N; r >= 0; --r) {
     long v = s[r];
-    for (int k = r + 1; k <= N; ++k) v -= a[k] * binom_neg(r, k - r);
+    for (int k = r + 1; k <= N; ++k) v = detail::ck_add(v, -detail::ck_mul(a[k], binom_neg(r, k - r)));
     a[r] = v;
   }
   return a;
@@ -143,6 +133,20 @@ std::vector<long> global_polar_degrees(const Ideal& Z, const LocalOptions& o) {
     const int n = Z.ring()->nvars();
     auto C = modp::make_ctx(p, n);
     return global_polar_run(C, reduce_all(Z, C));
+  });
+}
+
+std::vector<long> projective_polar_degrees(const Ideal& X, const LocalOptions& o) {
+  if (!X.is_homogeneous())
+    throw std::invalid_argument("helmer: projective_polar_degrees: X must be homogeneous");
+  return agree<std::vector<long>>(o, "projective_polar_degrees", [&](ulong p) {
+    const int n = X.ring()->nvars();
+    auto C = modp::make_ctx(p, n);
+    auto F = reduce_all(X, C);
+    MPoly chart = MPoly::constant(C, p - 1);  // general affine chart: l = 1
+    for (int j = 0; j < n; ++j) chart = chart + MPoly::var(C, j).scale(modp::random_elem(p));
+    F.push_back(chart);
+    return global_polar_run(C, F);
   });
 }
 

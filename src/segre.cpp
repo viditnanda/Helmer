@@ -1,12 +1,15 @@
 #include "helmer/segre.hpp"
 
 #include "local_common.hpp"
+#include "helmer/primes.hpp"
 
 #include <stdexcept>
 
 namespace helmer {
 
 using detail::agree;
+using detail::ck_add;
+using detail::ck_mul;
 using modp::CtxPtr;
 using modp::ModGB;
 using modp::MPoly;
@@ -29,6 +32,13 @@ MPoly general_element(const CtxPtr& C, const std::vector<MPoly>& F, int d) {
   MPoly P(C);
   for (auto& f : F) P = P + f * random_form(C, d - static_cast<int>(f.total_degree()));
   return P;
+}
+
+long binom(long n, long k) {
+  if (k < 0 || k > n) return 0;
+  long b = 1;
+  for (long i = 1; i <= k; ++i) b = ck_mul(b, n - k + i) / i;
+  return b;
 }
 
 void check_homogeneous(const Ideal& I, const char* what) {
@@ -60,23 +70,45 @@ std::vector<long> degrees_run(const Ideal& X, const Ideal& Y, int d, ulong p) {
     m = GY.unit ? -1 : modp::dim(GY, n) - 1;
   }
   if (m < 0) return {};
-  const MPoly chart = random_linear(C) - MPoly::constant(C, 1);
   MPoly h(C);  // a general element of I(X), nonzero at the finitely many points off X
   for (auto& f : FX) h = h + f.scale(modp::random_elem(p));
+  // The linear system X_d has dimension k <= sum_j C(N + d - deg f_j, N), so l^k = 0 on the
+  // blow-up and g_i = 0 once m - i >= k: no computation (this is every i < m for a
+  // principal X, where the sections are proportional and F4 would grind on X's equation).
+  long k = 0;
+  for (auto& f : FX) {
+    k = ck_add(k, binom(n - 1 + d - static_cast<long>(f.total_degree()), n - 1));
+    if (k > m) break;
+  }
+  // Y ∩ (i general hyperplanes) in a general affine chart is Y restricted to a general
+  // affine subspace of dimension n - 1 - i: parametrise it instead of adding i + 1 linear
+  // equations, so F4 sees n - 1 - i variables.
+  auto section_length = [&](int i, const std::vector<MPoly>& F, const MPoly* off) -> long {
+    const int sdim = n - 1 - i;
+    std::vector<ulong> pt(n);
+    for (auto& v : pt) v = modp::random_elem(p);
+    if (sdim == 0) {  // a single general point: on V(F)? then off V(off)?
+      for (auto& f : F)
+        if (f.eval(pt) != 0) return 0;
+      return off && off->eval(pt) == 0 ? 0 : 1;
+    }
+    auto Cs = modp::make_ctx(p, sdim);
+    auto img = modp::random_affine_map(Cs, pt, n);
+    std::vector<MPoly> G;
+    for (auto& f : F) G.push_back(f.compose(Cs, img));
+    if (!off) return modp::length(Cs, G);
+    return modp::length_off(Cs, G, off->compose(Cs, img));
+  };
   std::vector<long> out(m + 2, 0);
   for (int i = 0; i <= m; ++i) {
+    if (FX.empty() || m - i >= k) continue;
     auto K = FY;
     for (int a = 0; a < m - i; ++a) K.push_back(general_element(C, FX, d));
-    for (int a = 0; a < i; ++a) K.push_back(random_linear(C));
-    K.push_back(chart);
-    const long L = FX.empty() ? 0 : modp::length_off(C, K, h);
+    const long L = section_length(i, K, &h);
     if (L < 0) throw modp::Retry("projective-degree section is not finite off X");
     out[i] = L;
   }
-  auto K = FY;
-  for (int a = 0; a < m; ++a) K.push_back(random_linear(C));
-  K.push_back(chart);
-  const long degY = modp::length(C, K);
+  const long degY = section_length(m, FY, nullptr);
   if (degY < 0) throw modp::Retry("linear section of Y is not finite");
   out[m + 1] = degY;
   return out;
@@ -90,20 +122,13 @@ std::vector<long> degrees(const Ideal& X, const Ideal& Y, const LocalOptions& o,
   return agree<std::vector<long>>(o, what, [&](ulong p) { return degrees_run(X, Y, d, p); });
 }
 
-long binom(long n, long k) {
-  if (k < 0 || k > n) return 0;
-  long b = 1;
-  for (long i = 1; i <= k; ++i) b = b * (n - k + i) / i;
-  return b;
-}
-
 // Classes in A^*(P^N) = Z[H]/(H^(N+1)), indexed by codimension.
 using Cls = std::vector<long>;
 
 Cls mul(const Cls& a, const Cls& b) {
   Cls c(a.size(), 0);
   for (size_t i = 0; i < a.size(); ++i)
-    for (size_t j = 0; i + j < a.size(); ++j) c[i + j] += a[i] * b[j];
+    for (size_t j = 0; i + j < a.size(); ++j) c[i + j] = ck_add(c[i + j], ck_mul(a[i], b[j]));
   return c;
 }
 
@@ -113,10 +138,10 @@ Cls power_of_line(int N, long d, int e) {
   c[0] = 1;
   long dj = 1;
   for (int j = 1; j <= N; ++j) {
-    dj *= d;
+    dj = ck_mul(dj, d);
     long b = 1;  // C(e, j) for integer e
-    for (int k = 1; k <= j; ++k) b = b * (e - k + 1) / k;
-    c[j] = b * dj;
+    for (int k = 1; k <= j; ++k) b = ck_mul(b, e - k + 1) / k;
+    c[j] = ck_mul(b, dj);
   }
   return c;
 }
@@ -126,12 +151,13 @@ std::vector<long> to_dims(const Cls& c) { return std::vector<long>(c.rbegin(), c
 
 }  // namespace
 
-std::vector<long> hypersurface_csm_class(const Poly& f, const LocalOptions& o) {
-  const auto& R = f.ring();
+std::vector<long> hypersurface_csm_class(const Poly& f0, const LocalOptions& o) {
+  const auto& R = f0.ring();
   const int N = R->nvars() - 1;
-  if (f.is_constant()) throw std::invalid_argument("helmer: hypersurface_csm_class: constant f");
-  if (!Ideal(R, {f}).is_homogeneous())
+  if (f0.is_constant()) throw std::invalid_argument("helmer: hypersurface_csm_class: constant f");
+  if (!Ideal(R, {f0}).is_homogeneous())
     throw std::invalid_argument("helmer: hypersurface_csm_class: f must be homogeneous");
+  const Poly f = radical_part(f0);  // c_SM sees only the support; keeps degrees down
   const long d = f.total_degree();
   // s(X, P^N) = d H / (1 + d H)
   Cls H(N + 1, 0);
@@ -149,22 +175,71 @@ std::vector<long> hypersurface_csm_class(const Poly& f, const LocalOptions& o) {
     Cls t(N + 1, 0);
     t[i] = (i % 2 ? -1 : 1) * sY[i];
     const Cls u = mul(t, power_of_line(N, d, -i));
-    for (int k = 0; k <= N; ++k) corr[k] += u[k];
+    for (int k = 0; k <= N; ++k) corr[k] = ck_add(corr[k], u[k]);
   }
   corr = mul(corr, power_of_line(N, d, -1));
-  for (int k = 0; k <= N; ++k) total[k] += corr[k];
+  for (int k = 0; k <= N; ++k) total[k] = ck_add(total[k], corr[k]);
   return to_dims(mul(total, power_of_line(N, 1, N + 1)));
 }
 
-std::vector<long> csm_class_inclusion_exclusion(const Ideal& X, const LocalOptions& o) {
+namespace {
+// h^deg(f) f(x / h) in R[h] (h last), and the top-degree form of f in R.
+std::pair<Poly, Poly> homogenise(const Poly& f) {
+  const auto& R = f.ring();
+  const int n = R->nvars();
+  auto names = R->names();
+  std::string h = "h";
+  while (R->index_of(h) >= 0) h += "_";
+  names.push_back(h);
+  auto S = Ring::make(names);
+  const long d = f.total_degree();
+  std::vector<std::vector<long>> eF, eT;
+  std::vector<fmpq*> cF, cT;
+  std::vector<fmpq_t> store(f.nterms());
+  for (long i = 0; i < f.nterms(); ++i) {
+    fmpq_init(store[i]);
+    fmpq_mpoly_get_term_coeff_fmpq(store[i], f.raw(), i, R->ctx());
+    auto e = f.term_exp(i);
+    long deg = 0;
+    for (long a : e) deg += a;
+    if (deg == d) eT.push_back(e), cT.push_back(store[i]);
+    e.push_back(d - deg);
+    eF.push_back(std::move(e)), cF.push_back(store[i]);
+  }
+  Poly F = Poly::from_terms(S, eF, cF), T = Poly::from_terms(R, eT, cT);
+  for (auto& c : store) fmpq_clear(c);
+  (void)n;
+  return {F, T};
+}
+}  // namespace
+
+std::vector<long> affine_hypersurface_csm_class(const Poly& f, const LocalOptions& o) {
+  const int n = f.ring()->nvars();
+  if (f.is_constant()) throw std::invalid_argument("helmer: affine_hypersurface_csm_class: constant f");
+  auto [F, T] = homogenise(f);
+  auto c = hypersurface_csm_class(F, o);  // degrees by dimension 0..n in P^n
+  if (n >= 2) {
+    auto inf = hypersurface_csm_class(T, o);  // in P^(n-1) = hyperplane at infinity
+    for (int k = 0; k < n; ++k) c[k] = ck_add(c[k], -inf[k]);
+  } else {  // n = 1: V(f) is deg f points of A^1, the closure meets no infinity
+  }
+  return c;
+}
+
+std::vector<long> csm_class_inclusion_exclusion(const Ideal& X, bool projective,
+                                                const LocalOptions& o) {
   const auto& R = X.ring();
-  const int N = R->nvars() - 1;
+  const int N = R->nvars() - (projective ? 1 : 0);
   std::vector<Poly> F;
   for (auto& g : X.gens())
     if (!g.is_zero()) F.push_back(g);
   std::vector<long> c(N + 1, 0);
-  if (F.empty()) {  // P^N
-    for (int k = 0; k <= N; ++k) c[k] = to_dims(power_of_line(N, 1, N + 1))[k];
+  if (F.empty()) {  // P^N, or A^N = P^N minus a hyperplane
+    c = to_dims(power_of_line(N, 1, N + 1));
+    if (!projective) {
+      auto H = to_dims(power_of_line(N - 1, 1, N));
+      for (int k = 0; k < N; ++k) c[k] = ck_add(c[k], -H[k]);
+    }
     return c;
   }
   for (auto& g : F)
@@ -176,8 +251,9 @@ std::vector<long> csm_class_inclusion_exclusion(const Ideal& X, const LocalOptio
     int size = 0;
     for (unsigned i = 0; i < r; ++i)
       if (S >> i & 1) prod = prod * F[i], ++size;
-    auto term = hypersurface_csm_class(radical_part(prod), o);
-    for (int k = 0; k <= N; ++k) c[k] += (size % 2 ? 1 : -1) * term[k];
+    const Poly g = radical_part(prod);
+    auto term = projective ? hypersurface_csm_class(g, o) : affine_hypersurface_csm_class(g, o);
+    for (int k = 0; k <= N; ++k) c[k] = ck_add(c[k], (size % 2 ? 1 : -1) * term[k]);
   }
   return c;
 }
@@ -188,7 +264,9 @@ std::vector<long> projective_degrees(const Ideal& X, const Ideal& Y, const Local
   return g;
 }
 
-std::vector<long> segre_class(const Ideal& X, const Ideal& Y, const LocalOptions& o) {
+namespace {
+// s(X ∩ Y, Y) for Y whose isolated components all have the same dimension.
+std::vector<long> segre_pure(const Ideal& X, const Ideal& Y, const LocalOptions& o) {
   const int N = Y.ring()->nvars() - 1;
   std::vector<long> s(N + 1, 0);
   auto g = degrees(X, Y, o, "segre_class");
@@ -199,12 +277,39 @@ std::vector<long> segre_class(const Ideal& X, const Ideal& Y, const LocalOptions
     const int j = m - k;
     long v = 0, dp = 1;  // dp = d^(j - t), built from t = j downwards
     for (int t = j; t >= 0; --t) {
-      v += ((t % 2) ? -1 : 1) * binom(j, t) * dp * g[m - t];
-      dp *= d;
+      v = ck_add(v, ck_mul(ck_mul(((t % 2) ? -1 : 1) * binom(j, t), dp), g[m - t]));
+      dp = ck_mul(dp, d);
     }
     s[k] = ((j - 1) % 2 ? -1 : 1) * v;
   }
-  s[m] = g[m + 1] - g[m];  // top-dimensional components of Y inside X
+  s[m] = ck_add(g[m + 1], -g[m]);  // top-dimensional components of Y inside X
+  return s;
+}
+}  // namespace
+
+// Fulton, Lemma 4.2: s(X, Y) = sum_i m_i s(X ∩ Y_i, Y_i) over the irreducible components
+// Y_i of Y with their geometric multiplicities. The projective-degree formula sees only
+// the top-dimensional ones, so a Y with isolated components of several dimensions is split
+// into its components, with m_i = e_{Y_i}(Y), the length of Y at the generic point of Y_i.
+// Embedded components contribute nothing.
+std::vector<long> segre_class(const Ideal& X, const Ideal& Y, const LocalOptions& o) {
+  size_t gens = 0;
+  for (auto& g : Y.gens())
+    if (!g.is_zero()) ++gens;
+  if (gens <= 1) return segre_pure(X, Y, o);  // P^N or a hypersurface: pure
+  check_homogeneous(X, "segre_class");
+  check_homogeneous(Y, "segre_class");
+  const auto primes = minimal_primes(Y);
+  bool pure = true;
+  for (auto& P : primes) pure = pure && P.dim() == primes.front().dim();
+  if (pure) return segre_pure(X, Y, o);
+  std::vector<long> s(Y.ring()->nvars(), 0);
+  for (auto& P : primes) {
+    if (P.dim() <= 0) continue;  // the irrelevant ideal: empty in P^N
+    const long mult = multiplicity(P, Y, o);
+    const auto t = segre_pure(X, P, o);
+    for (size_t k = 0; k < s.size(); ++k) s[k] = ck_add(s[k], ck_mul(mult, t[k]));
+  }
   return s;
 }
 
@@ -213,7 +318,7 @@ std::vector<long> chern_fulton_class(const Ideal& X, const LocalOptions& o) {
   auto s = segre_class(X, Ideal(X.ring(), {}), o);
   std::vector<long> c(N + 1, 0);
   for (int k = 0; k <= N; ++k)
-    for (int l = k; l <= N; ++l) c[k] += binom(N + 1, l - k) * s[l];
+    for (int l = k; l <= N; ++l) c[k] = ck_add(c[k], ck_mul(binom(N + 1, l - k), s[l]));
   return c;
 }
 

@@ -95,10 +95,12 @@ The functions are documented in [docs/API.md](docs/API.md).
 | `containedInSingularLocus(X, Y)` (`SegreClasses`) | `in_singular_locus(X, Y)` | |
 | `eulerObsMatrix(V)` | `euler_obstruction_matrix(S)`, `euler_obstruction(X, Z)` | |
 | `multCC(V)` | `cc_multiplicities(S)` | Same sign convention. |
-| `CSM(I)`, `Euler(I)` (`CharacteristicClasses`) | `csm_class(I)`, `euler_characteristic(I)` | Also affine, and per stratum: `chern_classes(S)`. Projective hypersurfaces by Aluffi's formula. |
+| `CSM(I)`, `Euler(I)` (`CharacteristicClasses`) | `csm_class(I)`, `euler_characteristic(I)` | Also affine, and per stratum: `chern_classes(S)`. Hypersurfaces by Aluffi's formula. |
 | `segre(X, Y)`, `projectiveDegrees(X, Y)` (`SegreClasses`) | `segre_class(X, Y)`, `projective_degrees(X, Y)` | In ℙᴺ; see below. |
 | `Chern(I)` (`CharacteristicClasses`) | `chern_fulton_class(X)` | Chern–Fulton class. |
 | | `milnor_class(X)` | c_F − c_SM, up to sign. |
+| `dualVariety` (`Resultants`, degree only) | `dual_variety_degree(X)`, `projective_polar_degrees(X)` | Dimension, degree and dual defect; see below. |
+| | `ed_degree(Z)`, `generic_ed_degree(X)`, `ml_degree(X)` | Euclidean distance and maximum likelihood degrees. |
 | | `chern_classes(S)` | χ, CSM class, Chern–Mather class and CC multiplicity of every stratum. |
 | | `le_numbers(f, X)`, `milnor_fibre_euler_characteristic(f, X)`, `sectional_milnor_numbers(f, X)` | Lê numbers, Milnor fibres, μ*; see below. |
 | | `nearby_cycles(f, R)`, `vanishing_cycles(f, R)` | ψ_f(1), φ_f(1) as constructible functions. |
@@ -395,10 +397,13 @@ Consequences:
   stratification.
 * `hypersurface_csm_class(f)` is Aluffi's formula c_SM(X) = c(Tℙᴺ) ∩ (s(X, ℙᴺ) + c(L)⁻¹ ∩
   (s(Y, ℙᴺ)^∨ ⊗ L)), L = O(deg f), Y the singular subscheme V(∂f). It needs one Segre class
-  and no stratification; `csm_class(I, projective=True)` uses it for hypersurfaces. On the 3×3
-  determinantal cubic in ℙ⁸ it takes 0.01 s against 27 s, with the same answer.
-  `csm_class(..., method="segre")` extends this to any projective V(I) by inclusion–exclusion
-  over the generators (2^r − 1 hypersurfaces); `method="strata"` forces the stratification.
+  and no stratification. For an affine hypersurface, `affine_hypersurface_csm_class(f)` applies
+  it to the closure and subtracts the part at infinity, V(top-degree form) ⊂ ℙ^(n−1).
+  `csm_class` uses these for every hypersurface, affine or projective: the 3×3 determinantal
+  cubic in ℙ⁸ takes 0.01 s against 27 s from a stratification, and the Briançon–Speder
+  hypersurface in 𝔸⁴ 0.7 s against 125 s, with the same answers. `csm_class(...,
+  method="segre")` extends this to any V(I) by inclusion–exclusion over the generators
+  (2^r − 1 hypersurfaces); `method="strata"` forces the stratification.
 * `milnor_class(X)` = (−1)^(dim X) (c_F(X) − c_SM(X)) (the sign of Brasselet–Lehmann–Seade–Suwa),
   supported on the singular locus. For a hypersurface with isolated singularities it is
   Σ_p μ_p [p]; the tests check nodes, cusps, three lines and y³z = x⁴ (μ = 6).
@@ -407,6 +412,38 @@ Closed forms checked: points, divisors (dH/(1 + dH)), complete intersections, sm
 ([X] − c_1(N)), and Macaulay2's documented example (three concurrent coordinate lines in ℙ³:
 s = −10[pt] + 3[line], the same as the twisted cubic, of which it is a flat limit). The
 Aluffi CSM classes agree with the stratification route on every hypersurface tested.
+
+## Polar degrees, dual varieties, ED and ML degrees
+
+These are counts of critical points on the regular locus: lengths of zero-dimensional schemes
+modulo random primes, with the singular locus removed by saturating with h = det(JR · R2)
+(JR random combinations of Jacobian rows), never by computing it. ED and ML degrees use
+Lagrange multipliers (grad = Σ λ_k JR_k, in n + codim variables), which keeps the equations at
+the degrees of the input.
+
+* `projective_polar_degrees(X)`: δ_i, the degree of the i-dimensional polar variety of the
+  projective variety V(X), i = 0..dim X. These are the global polar degrees of a general
+  affine chart, because projecting from a general centre at infinity is a general linear
+  projection of the chart. δ_(dim X) = deg X.
+* `dual_variety_degree(X)`: (dimension, degree) of the projective dual. If k is the least index
+  with δ_k ≠ 0, the dual has dimension N − 1 − k and degree δ_k (Holme, Piene); k is the dual
+  defect.
+* `generic_ed_degree(X)` = Σ δ_i, the ED degree after a general change of coordinates
+  (Draisma–Horobeţ–Ottaviani–Sturmfels–Thomas, Theorem 5.4).
+* `ed_degree(Z)`: the critical points of Σ (x_i − u_i)² on V(Z)_reg for general u, in the given
+  coordinates. A homogeneous Z gives the ED degree of the cone, which is the projective ED
+  degree. The circle has ED degree 2, the ellipse 4, and 3×3 matrices of rank ≤ 2 have 3
+  (Eckart–Young).
+* `ml_degree(X)`: the critical points of Σ u_i log x_i on V(X) ∩ {Σ x_i = 1}, off the
+  coordinate hyperplanes, for general u (Catanese–Hoşten–Khetan–Sturmfels). The independence
+  model has ML degree 1, 3×3 matrices of rank ≤ 2 have 10, and 4×4 matrices of rank ≤ 3 have
+191 (15 s for two agreeing runs; the same Lagrange system with one saturation takes 46 s in
+Macaulay2 1.22).
+
+Checks: a general plane curve of degree d has class d(d − 1), ED degree d² and, by Huh's
+theorem (ML degree = signed χ of the very affine curve, here 3d − d² − 4d), ML degree d² + d.
+Singular cubics have dual degrees 4 (nodal) and 3 (cuspidal), and the twisted cubic has polar
+degrees (4, 3).
 
 ## Certified membership and elimination
 
@@ -590,5 +627,9 @@ distributed binary of Helmer is GPL regardless.
 * C. Harris. *Computing Segre classes in arbitrary projective varieties.* J. Symbolic Comput. 82 (2017).
 * C. Harris, M. Helmer. *Segre class computation and practical applications.* Math. Comp. 89 (2020); arXiv:1806.07408.
 * J.-P. Brasselet, D. Lehmann, J. Seade, T. Suwa. *Milnor classes of local complete intersections.* Trans. Amer. Math. Soc. 354 (2002).
+* R. Piene. *Polar classes of singular varieties.* Ann. Sci. ÉNS 11 (1978).
+* J. Draisma, E. Horobeţ, G. Ottaviani, B. Sturmfels, R. Thomas. *The Euclidean distance degree of an algebraic variety.* Found. Comput. Math. 16 (2016).
+* F. Catanese, S. Hoşten, A. Khetan, B. Sturmfels. *The maximum likelihood degree.* Amer. J. Math. 128 (2006).
+* J. Huh. *The maximum likelihood degree of a very affine variety.* Compos. Math. 149 (2013).
 * msolve: J. Berthomieu, C. Eder, M. Safey El Din. *msolve: a library for solving polynomial systems.* ISSAC 2021.
 * FLINT: The FLINT team. *FLINT: Fast Library for Number Theory.*

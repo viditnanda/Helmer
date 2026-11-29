@@ -7,6 +7,10 @@ namespace helmer {
 // ---------------------------------------------------------------- Ring
 Ring::Ring(std::vector<std::string> names) : names_(std::move(names)) {
   if (names_.empty()) throw std::invalid_argument("helmer: a ring needs at least one variable");
+  for (size_t i = 0; i < names_.size(); ++i)
+    for (size_t j = 0; j < i; ++j)
+      if (names_[i] == names_[j])
+        throw std::invalid_argument("helmer: repeated variable name " + names_[i]);
   for (auto& s : names_) cnames_.push_back(s.c_str());
   fmpq_mpoly_ctx_init(ctx_, static_cast<slong>(names_.size()), ORD_DEGREVLEX);
 }

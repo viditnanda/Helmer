@@ -79,3 +79,10 @@ def test_nearby_and_vanishing_cycles_of_xyz():
 def test_nearby_cycles_of_a_cone():
     psi = helmer.nearby_cycles("x^2+y^2-z^2", R3)
     assert psi.value(O3) == 2 and psi.value(Ideal(R3, ["x^2+y^2-z^2"])) == 1
+
+
+@pytest.mark.parametrize("k", [65, 300])
+def test_high_milnor_numbers_are_isolated(k):
+    # the local length used to stop after 64 steps and report x^65 as non-isolated
+    R = helmer.Ring("x")
+    assert helmer.sectional_milnor_numbers(helmer.Poly(R, f"x^{k}"), helmer.Ideal(R, ["x"])) == [1, k - 1]

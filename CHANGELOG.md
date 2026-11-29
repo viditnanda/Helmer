@@ -2,13 +2,30 @@
 
 ## Unreleased
 
+* Fixes from an external review, each reproduced first and now a regression test:
+  `segre_class` on a Y with components of several dimensions (Fulton, Lemma 4.2: split into
+  components with their multiplicities); `multiplicity` on such Y; local lengths no longer stop
+  at 64 (x^65 was reported non-isolated), using a doubling search on (z_i^N) with an
+  isolatedness test; pushforwards to a line whose coordinate shares a source name; repeated
+  variable names are rejected; degree and class arithmetic is overflow-checked.
+* Segre classes parametrise linear sections instead of adding linear equations, and skip
+  projective degrees that vanish for dimension reasons; Aluffi's formula uses the squarefree
+  part. Euler integrals and pushforwards of constructible functions compute χ by Aluffi's
+  formula for hypersurfaces.
+* Polar degrees of projective varieties, dual varieties (dimension, degree, defect), and
+  Euclidean distance and maximum likelihood degrees, all as critical-point counts modulo random
+  primes: `projective_polar_degrees`, `dual_variety_degree`, `generic_ed_degree`, `ed_degree`,
+  `ml_degree`. Checked on general plane curves (class, ED degree d², ML degree d² + d by Huh's
+  theorem), singular cubics, the twisted cubic, Eckart–Young, and the ML degree 10 of 3×3
+  matrices of rank ≤ 2.
 * Segre classes in ℙᴺ: `segre_class(X, Y)` and `projective_degrees(X, Y)` (Macaulay2
   `SegreClasses`), from projective degrees by Fulton's blow-up formula (Aluffi,
   Harris–Helmer), each a zero-dimensional length modulo random primes. Consequences:
   `chern_fulton_class`, `milnor_class`, and CSM classes without a stratification —
-  `hypersurface_csm_class` (Aluffi's formula) and `csm_class_inclusion_exclusion`; `csm_class`
-  gains `method=` and uses Aluffi's formula for projective hypersurfaces (0.01 s against 27 s
-  for the 3×3 determinantal cubic in ℙ⁸, same answer). Checked against closed forms,
+  `hypersurface_csm_class` (Aluffi's formula), `affine_hypersurface_csm_class` and
+  `csm_class_inclusion_exclusion`; `csm_class` gains `method=` and uses Aluffi's formula for
+  every hypersurface (0.01 s against 27 s for the 3×3 determinantal cubic in ℙ⁸, 0.7 s against
+  125 s for Briançon–Speder in 𝔸⁴, same answers). Checked against closed forms,
   Macaulay2's documented example, `multiplicity`, Milnor numbers and the stratification route.
 * Minimal Whitney stratifications: `min_coarsen` and `whitney_stratify(..., minimal=True)`
   (Macaulay2 `minCoarsenWS`), by Teissier's polar criterion. On every affine benchmark the

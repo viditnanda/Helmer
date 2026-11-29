@@ -107,3 +107,55 @@ def test_inhomogeneous_input_rejected():
     R = Ring(P2)
     with pytest.raises(ValueError):
         helmer.segre_class(ideal(R, "x-1"))
+
+
+@pytest.mark.parametrize("ring,f", [
+    ("x,y", "y^2-x^3"), ("x,y", "x*y-1"), ("x", "x^3-x"), ("x,y,z", "x*y*z"),
+    ("x,y,z", "y^2-x^2*z"), ("x,y,z", "x^3+y^3+z^3+x*y*z+1"),
+    ("x,y,z", "x^2*y^2+y^2*z^2+z^2*x^2-2*x*y*z"),
+])
+def test_affine_aluffi_csm_matches_stratification(ring, f):
+    R = Ring(ring)
+    a = helmer.affine_hypersurface_csm_class(Poly(R, f))
+    assert a == helmer.csm_class(ideal(R, f), method="strata")
+    assert a == helmer.csm_class(ideal(R, f))  # auto picks Aluffi
+
+
+def test_affine_inclusion_exclusion():
+    R = Ring("x,y,z")
+    X = ideal(R, "x*y", "z")
+    assert helmer.csm_class(X, method="segre") == helmer.csm_class(X, method="strata") == [1, 2, 0, 0]
+
+
+# Regressions from an external review (all confirmed before the fix).
+
+@pytest.mark.parametrize("ring,X,Y,expected", [
+    (P2, ("y", "z"), ("x*y", "x*z"), [1, 0, 0]),             # Y = line ⊔ point, X = point
+    (P3, ("x", "y", "z"), ("w*x", "w*y"), [1, 0, 0, 0]),     # Y = plane ∪ line, X on the line
+    (P2, ("x",), ("x^2*y", "x^2*z"), [0, 2, 0]),             # double line ⊂ X, plus a point
+])
+def test_segre_mixed_dimensional_ambient(ring, X, Y, expected):
+    R = Ring(ring)
+    assert helmer.segre_class(ideal(R, *X), ideal(R, *Y)) == expected
+
+
+def test_multiplicity_on_mixed_dimensional_scheme():
+    R = Ring(P2)
+    assert helmer.multiplicity(ideal(R, "y", "z"), ideal(R, "x*y", "x*z")) == 1
+
+
+def test_overflow_is_an_error():
+    R = Ring(",".join(f"x{i}" for i in range(21)))
+    with pytest.raises(OverflowError):
+        helmer.segre_class(ideal(R, "x0^100"))  # degrees 100^k
+
+
+def test_csm_uses_support():
+    R = Ring(P3)
+    assert helmer.hypersurface_csm_class(Poly(R, "x^1001*y^3")) == \
+        helmer.csm_class(ideal(R, "x*y"), projective=True, method="strata")
+
+
+def test_repeated_variable_names_rejected():
+    with pytest.raises(ValueError):
+        Ring("x,y,x")

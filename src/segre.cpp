@@ -195,19 +195,23 @@ std::pair<Poly, Poly> homogenise(const Poly& f) {
   const long d = f.total_degree();
   std::vector<std::vector<long>> eF, eT;
   std::vector<fmpq*> cF, cT;
-  std::vector<fmpq_t> store(f.nterms());
+  // a vector of fmpq, not of fmpq_t (= fmpq[1]): arrays are not valid vector elements, and libc++ rejects them
+  struct Store {
+    std::vector<fmpq> v;
+    explicit Store(long n) : v(n) { for (auto& c : v) fmpq_init(&c); }
+    ~Store() { for (auto& c : v) fmpq_clear(&c); }
+  } store(f.nterms());
   for (long i = 0; i < f.nterms(); ++i) {
-    fmpq_init(store[i]);
-    fmpq_mpoly_get_term_coeff_fmpq(store[i], f.raw(), i, R->ctx());
+    fmpq* c = &store.v[i];
+    fmpq_mpoly_get_term_coeff_fmpq(c, f.raw(), i, R->ctx());
     auto e = f.term_exp(i);
     long deg = 0;
     for (long a : e) deg += a;
-    if (deg == d) eT.push_back(e), cT.push_back(store[i]);
+    if (deg == d) eT.push_back(e), cT.push_back(c);
     e.push_back(d - deg);
-    eF.push_back(std::move(e)), cF.push_back(store[i]);
+    eF.push_back(std::move(e)), cF.push_back(c);
   }
   Poly F = Poly::from_terms(S, eF, cF), T = Poly::from_terms(R, eT, cT);
-  for (auto& c : store) fmpq_clear(c);
   (void)n;
   return {F, T};
 }

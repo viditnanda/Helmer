@@ -634,10 +634,11 @@ cmake -S . -B build -DHELMER_PYTHON=OFF -DHELMER_EXAMPLES=ON && cmake --build bu
 
 ## Citing
 
-If Helmer helps your research, please cite the software (GitHub's "Cite this repository"
-button gives the entry from `CITATION.cff`; version 1.0.0 is
-[doi:10.5281/zenodo.24531435](https://doi.org/10.5281/zenodo.24531435) on Zenodo, and each later
-release has its own DOI there) and the papers behind the algorithms: [HN] for the conormal algorithm, [HM] for the form
+If Helmer helps your research, please cite the software with the version you used. The DOI
+[10.5281/zenodo.24531434](https://doi.org/10.5281/zenodo.24531434) covers all versions and
+resolves to the newest; each release also has its own DOI on Zenodo, linked from its
+[release page](https://github.com/viditnanda/Helmer/releases). GitHub's "Cite this repository"
+button gives the entry from `CITATION.cff`. Please also cite the papers behind the algorithms: [HN] for the conormal algorithm, [HM] for the form
 implemented here and for the polar route, and [HLN] for stratifications of real
 varieties and maps.
 

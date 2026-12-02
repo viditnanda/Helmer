@@ -2,9 +2,11 @@
 
 **The computational intersection theory software, in C++ with Python bindings: Whitney stratifications, multiplicities, characteristic and Segre classes, and local invariants of algebraic varieties and maps.**
 
-Helmer is a reimplementation of Martin Helmer's Macaulay2 package
+Helmer began as a reimplementation of Martin Helmer's Macaulay2 package
 [`WhitneyStratifications`](http://martin-helmer.com/Software/WhitStrat/WhitneyStratifications.m2)
-(version 2.23, June 2025), named in his memory. It needs no Macaulay2: Gröbner bases
+(version 2.23, June 2025), and is named in his memory; it now also computes Segre and
+characteristic classes, Euler obstructions, local invariants of singularities, and polar,
+ED and ML degrees. It needs no Macaulay2: Gröbner bases
 come from [msolve](https://msolve.lip6.fr)'s F4 library, polynomial arithmetic and
 factorisation from [FLINT](https://flintlib.org), and everything Macaulay2's
 top-level packages used to provide (dimension, elimination, saturation, minimal
@@ -580,7 +582,7 @@ checks multiplicities and polar sequences against closed forms (cones over plane
 degree d: polar sequence (0, d(d−1), d), Euler obstruction 2d − d²), `min_coarsen` against
 M2's `minCoarsenWS` where recorded, the polar route against the conormal route (the polar
 route adds random extra strata; after coarsening the two agree on every affine example),
-and projective varieties against their affine cones. `tests/test_filtration.py` checks that `whitney_filtration` contains the minimal stratification on every example, and `tests/test_characteristic.py` the Euler obstructions, Euler characteristics and Chern classes, `tests/test_constructible.py` the Euler calculus, and `tests/test_le_numbers.py` Lê numbers and nearby cycles (212 tests, about 45 s).
+and projective varieties against their affine cones. `tests/test_filtration.py` checks that `whitney_filtration` contains the minimal stratification on every example, and `tests/test_characteristic.py` the Euler obstructions, Euler characteristics and Chern classes, `tests/test_constructible.py` the Euler calculus, and `tests/test_le_numbers.py` Lê numbers, nearby cycles and Milnor and Tjurina numbers, `tests/test_segre.py` Segre, Chern–Fulton, Milnor and CSM classes, and `tests/test_critical.py` polar degrees, duals and ED and ML degrees (284 tests, about 35 s).
 Independently of the fixtures, on every example of `bench/examples.py` the chart
 saturation agrees with the exact saturation by all minors, and adding a free variable
 (with a random rational shear) shifts every stratum up by one dimension.

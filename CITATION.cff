@@ -3,7 +3,7 @@ message: "If Helmer helps your research, please cite the software as below, and 
 title: "Helmer: the Computational Intersection Theory Software"
 version: 2.0.0
 doi: 10.5281/zenodo.24531435
-date-released: 2026-11-29
+date-released: 2026-12-02
 license: GPL-3.0-or-later
 authors:
   - family-names: Nanda

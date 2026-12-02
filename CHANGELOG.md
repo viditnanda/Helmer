@@ -1,6 +1,6 @@
 # Changes
 
-## 2.0.0 (2026-11-29)
+## 2.0.0 (2026-12-02)
 
 Helmer is now a library for the geometry of singular varieties, not only their Whitney
 stratifications. The 1.0 functions keep their signatures and answers (repeated variable names in a
